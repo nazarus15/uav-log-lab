@@ -21,7 +21,9 @@ const PLANE_MODES: Record<number, string> = {
 export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightModel {
   const msgs = texts(log);
   const fw = msgs.find((x) => /^(Ardu|APM|Blimp)/.test(x)) ?? log.text('VER', 'FWS', 0) ?? '';
-  const vehicle = /plane/i.test(fw) ? 'plane' : /copter/i.test(fw) || !fw ? 'copter' : 'other';
+  const params = readParams(log);
+  // Без рядка прошивки апарат упізнаємо за параметрами: моторна група MOT_ є лише в коптера
+  const vehicle = /plane/i.test(fw) ? 'plane' : /copter/i.test(fw) || (!fw && (params.size === 0 || [...params.keys()].some((k) => k.startsWith('MOT_')))) ? 'copter' : 'other';
   // Початок відліку — перше повідомлення з часом серед швидких потоків.
   let first = Infinity;
   let last = 0;
@@ -67,6 +69,10 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
   put('gyro.roll', '°/s', 'RATE', 'R');
   put('gyro.pitch', '°/s', 'RATE', 'P');
   put('gyro.yaw', '°/s', 'RATE', 'Y');
+  // Без RATE (старі логи, літак) беремо перший IMU: у ньому рад/с
+  if (!channels.has('gyro.roll')) inst('IMU', 'I', (i, rows) => {
+    if (i === 0) (['roll', 'pitch', 'yaw'] as const).forEach((axis, k) => put(`gyro.${axis}`, '°/s', 'IMU', `Gyr${'XYZ'[k]!}`, 180 / Math.PI, rows));
+  });
   put('setpoint.roll', '°/s', 'RATE', 'RDes');
   put('setpoint.pitch', '°/s', 'RATE', 'PDes');
   put('setpoint.yaw', '°/s', 'RATE', 'YDes');
@@ -137,7 +143,6 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
     channels.set('mag.field', { id: 'mag.field', unit: 'mGauss', t, v: Float32Array.from(x!, (q, k) => Math.hypot(q, y![k]!, z![k]!)), source: '|MAG[0]|' });
   });
 
-  const params = readParams(log);
   const pnum = (n: string): number | null => {
     const v = params.get(n)?.value;
     return typeof v === 'number' ? v : null;
@@ -211,7 +216,7 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
 
   const known = log.integrity;
   return {
-    stack: 'ardupilot', fileName, sessionIndex: 0, firmware: fw.replace(/\s*\([0-9a-f]{7,}\)/, ''), version: parseVersion(fw), board: boardName(msgs), craft: '', frame, vehicle,
+    stack: 'ardupilot', ...(log.legacyTime ? { legacy: true } : {}), fileName, sessionIndex: 0, firmware: fw.replace(/\s*\([0-9a-f]{7,}\)/, ''), version: parseVersion(fw), board: boardName(msgs), craft: '', frame, vehicle,
     duration, armed, modes, events, channels, highRate: highRate(log, t0, pnum), params,
     integrity: { bytes: known.size, records: known.messages, corrupt: known.resyncs, lossFraction: dropFraction(log, channels.get('logDrops')), truncated: known.truncated || openEnd, cleanEnd: !openEnd },
     motorCount, poles: pnum('SERVO_BLH_POLES'), cells: guessCells(channels.get('vbat'), null), hasPosition: channels.has('pos.e'),
@@ -227,7 +232,8 @@ function texts(log: DataFlashLog): string[] {
 /** Рядок плати містить серійний номер після назви («fmuv3 0025 003E…»): його відкидаємо. */
 function boardName(msgs: string[]): string {
   const i = msgs.findIndex((x) => /^(Ardu|APM)/.test(x));
-  for (const x of msgs.slice(Math.max(0, i + 1), i + 6)) if (!/^(ChibiOS|NuttX|Param|RC|IMU|Frame|GPS|EKF|Arm)/i.test(x)) return x.split(' ')[0] ?? '';
+  if (i < 0) return '';
+  for (const x of msgs.slice(Math.max(0, i + 1), i + 6)) if (!/^(ChibiOS|NuttX|Param|RC|IMU|Frame|GPS|EKF|Arm)/i.test(x) && /^[A-Za-z][\w+-]*(\s+[0-9A-F]{8}\b.*)?$/i.test(x)) return x.split(' ')[0] ?? '';
   return '';
 }
 

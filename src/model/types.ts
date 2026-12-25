@@ -78,6 +78,8 @@ export interface FlightModel {
   highRate: HighRate[];
   params: Map<string, ParamValue>;
   integrity: Integrity;
+  /** Лог старої прошивки: час у мілісекундах, частина повідомлень мала інші назви. */
+  legacy?: boolean;
   motorCount: number;
   poles: number | null;
   /** Кількість банок, визначена за напругою або прошивкою. */

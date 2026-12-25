@@ -59,7 +59,7 @@ export function Overview({ log }: { log: OpenLog }) {
           <h2>{d.overview.craft}</h2>
           <Facts rows={[
             [d.overview.craft, meta.craft || d.overview.unknown, meta.frame || undefined],
-            [d.overview.firmware, meta.firmware],
+            [d.overview.firmware, meta.firmware || d.overview.unknown],
             [d.overview.board, meta.board || d.overview.unknown],
             [d.overview.duration, time(meta.duration), fill(d.overview.inAir, { t: time(airTotal) })],
             [d.overview.modes, modes.join(', ') || d.overview.unknown],

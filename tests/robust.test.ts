@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/dsp/analyze.ts';
+import { gapsOf } from '../src/model/gaps.ts';
 import { ParseError } from '../src/parsers/growable.ts';
 import { runRules } from '../src/rules/index.ts';
 import { makeArduPilot } from '../src/synth/ardupilot.ts';
@@ -52,6 +53,23 @@ describe('пошкоджені файли', () => {
     const m = openModel(u.buffer, 'x');
     expect(m.duration).toBeGreaterThan(20);
     expect(m.integrity.corrupt).toBeGreaterThan(0);
+  });
+  it('старий лог із TimeMS: час, гіроскоп у °/с і чесна прогалина замість порад', () => {
+    const out: number[] = [], text = (x: string, n: number): number[] => Array.from({ length: n }, (_, i) => x.charCodeAt(i) || 0);
+    const fmt = (id: number, len: number, name: string, f: string, c: string): number => out.push(0xa3, 0x95, 128, id, len, ...text(name, 4), ...text(f, 16), ...text(c, 64));
+    fmt(128, 89, 'FMT', 'BBnNZ', 'Type,Length,Name,Format,Columns');
+    fmt(130, 31, 'IMU', 'Iffffff', 'TimeMS,GyrX,GyrY,GyrZ,AccX,AccY,AccZ');
+    for (let i = 0; i < 500; i++) {
+      const b = new DataView(new ArrayBuffer(28));
+      b.setUint32(0, 5000 + i * 20, true);
+      [Math.PI / 2, 0, 0, 0, 0, -9.8].forEach((v, k) => b.setFloat32(4 + k * 4, v, true));
+      out.push(0xa3, 0x95, 130, ...new Uint8Array(b.buffer));
+    }
+    const m = openModel(new Uint8Array(out).buffer, 'old.bin');
+    expect(m.duration).toBeCloseTo(9.98, 2);
+    expect(m.channels.get('gyro.roll')!.v[7]).toBeCloseTo(90, 3);
+    expect(gapsOf(m)).toEqual(['apLegacy']);
+    expect(m.board).toBe('');
   });
   it('кілька записів в одному .bbl', () => {
     const a = new Uint8Array(files.bbl), b = new Uint8Array(makeBetaflight({ seconds: 5 }).buffer);

@@ -3,9 +3,11 @@ import { param, type FlightModel } from './types.ts';
 
 /** Чого бракує в журналі та що це закриває. Текст і порада — у перекладах (`gaps`). */
 export type GapId =
-  | 'apFastImu' | 'apPid' | 'apRpm' | 'apLowGyroOnly' | 'bfRate' | 'bfRpm' | 'bfRaw' | 'battery' | 'current' | 'gps' | 'radio' | 'motors' | 'noFlight' | 'mag';
+  | 'apFastImu' | 'apPid' | 'apRpm' | 'apLowGyroOnly' | 'bfRate' | 'bfRpm' | 'bfRaw' | 'battery' | 'current' | 'gps' | 'radio' | 'motors' | 'noFlight' | 'mag' | 'apLegacy';
 
 export function gapsOf(m: FlightModel): GapId[] {
+  // Поради щодо параметрів старій прошивці не підходять: пояснюємо одним рядком
+  if (m.legacy) return ['apLegacy'];
   const out: GapId[] = [];
   const has = (id: string): boolean => m.channels.has(id);
   const some = (p: string): boolean => channelGroup(m, p).length > 0;

@@ -13,6 +13,8 @@ const FMT_ID = 128;
 const FMT_LEN = 89;
 
 export interface DfFormat {
+  /** Час записано в мілісекундах (`TimeMS`). */
+  ms?: boolean;
   id: number;
   length: number;
   name: string;
@@ -61,6 +63,8 @@ export class DataFlashLog {
   readonly byId: (DfFormat | undefined)[] = new Array<DfFormat | undefined>(256);
   readonly unitLabels = new Map<string, string>();
   readonly multipliers = new Map<string, number>();
+  /** Лог до появи `TimeUS`: перше поле — `TimeMS`, мілісекунди від увімкнення. Читаємо його як `TimeUS`. */
+  legacyTime = false;
   integrity: DfIntegrity;
   private readonly bytes: Uint8Array;
   private readonly view: DataView;
@@ -151,6 +155,11 @@ export class DataFlashLog {
       id, length, name, format, columns: usable ? cols : [], units: '', mults: '',
       fieldOffsets, offsets: new GrowI32(name === 'FMT' ? 256 : 64),
     };
+    if (fmt.columns[0] === 'TimeMS' && format[0] === 'I') {
+      fmt.columns[0] = 'TimeUS';
+      fmt.ms = true;
+      this.legacyTime = true;
+    }
     this.byId[id] = fmt;
     this.formats.set(name, fmt);
   }
@@ -218,17 +227,17 @@ export class DataFlashLog {
     }
   }
 
-  private locate(name: string, column: string): { f: DfFormat; at: number; ch: string } | null {
+  private locate(name: string, column: string): { f: DfFormat; at: number; ch: string; k: number } | null {
     const f = this.formats.get(name);
     if (!f) return null;
     const i = f.columns.indexOf(column);
-    return i < 0 ? null : { f, at: f.fieldOffsets[i]!, ch: f.format[i]! };
+    return i < 0 ? null : { f, at: f.fieldOffsets[i]!, ch: f.format[i]!, k: i === 0 && f.ms ? 1000 : 1 };
   }
 
   num(name: string, column: string, row: number): number {
     const loc = this.locate(name, column);
     const read = loc && this.reader(loc.ch);
-    return loc && read && row < loc.f.offsets.length ? read(loc.f.offsets.data[row]! + loc.at) : NaN;
+    return loc && read && row < loc.f.offsets.length ? read(loc.f.offsets.data[row]! + loc.at) * loc.k : NaN;
   }
 
   text(name: string, column: string, row: number): string {
@@ -245,7 +254,7 @@ export class DataFlashLog {
     const off = loc.f.offsets.data;
     const n = rows ? rows.length : loc.f.offsets.length;
     const out = new Float64Array(n);
-    for (let i = 0; i < n; i++) out[i] = read(off[rows ? rows[i]! : i]! + loc.at);
+    for (let i = 0; i < n; i++) out[i] = read(off[rows ? rows[i]! : i]! + loc.at) * loc.k;
     return out;
   }
 

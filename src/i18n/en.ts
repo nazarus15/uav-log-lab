@@ -71,6 +71,7 @@ export const en: Dict = {
     current: { what: 'No current: resistance and consumption cannot be computed', how: 'A current sensor on the ESC or power module is needed.' },
     gps: { what: 'No GPS', how: 'If a module is fitted, log GPS: bit 2 in LOG_BITMASK or the GPS field in Blackbox.' },
     radio: { what: 'No RSSI or LQ', how: 'ArduPilot: RSSI_TYPE. Betaflight: the RSSI field in Blackbox.' },
+    apLegacy: { what: 'Log from a very old ArduPilot firmware (time in the TimeMS field). Angles, gyro, compass and modes were read; other messages had different names back then', how: 'Update the firmware and record a new flight: the diagnoses will work then.' },
     noFlight: { what: 'Motors were never armed: there is no flight in this log', how: 'Open another recording or file.' },
   },
   finding: {
