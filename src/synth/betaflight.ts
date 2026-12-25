@@ -117,7 +117,10 @@ export function makeBetaflight(partial: Partial<BfScenario> = {}): SynthLog<BfSc
   const pids = [s.pid.roll, s.pid.pitch, s.pid.yaw];
   const loops = [0, 1, 2].map((a) => new RateLoop(s.loopHz * (a === 2 ? 0.6 : 1), a === 2 ? 0.9 : s.zeta, s.delayMs, dt));
   const pilot = new Pilot(s.seed, s.sticks, s.seconds - 3, dt);
-  const noiseLpf = [0, 1, 2].map(() => [new Pt1(250, dt), new Pt1(500, dt)]);
+  // sensors/gyro.c: LPF2 працює на частоті гіроскопа (looptime, 8 кГц), решта — на частоті PID (4 кГц), а не на частоті запису
+  const SUB = Math.max(2, Math.round(8000 / rate)), fdt = dt / SUB, pdt = fdt * 2;
+  const rawPrev = [0, 0, 0];
+  const noiseLpf = [0, 1, 2].map(() => [new Pt1(250, pdt), new Pt1(500, fdt)]);
   const dLpf = [0, 1, 2].map(() => [new Pt1(75, dt), new Pt1(150, dt)]);
   const wind = [0, 1, 2].map(() => new Pt1(3, dt));
   const res = s.resonance ? [0, 1, 2].map(() => new Resonator(s.resonance!.hz, 30, dt)) : null;
@@ -169,8 +172,8 @@ export function makeBetaflight(partial: Partial<BfScenario> = {}): SynthLog<BfSc
       }
     }
     if (s.rpmFilter) for (let k = 0; k < 12; k++) {
-      const f = Math.min(rate * 0.48, Math.max(100, hz[k & 3]! * ((k >> 2) + 1)));
-      const om = 2 * Math.PI * f * dt, al = Math.sin(om) / 10, a0 = 1 + al;
+      const f = Math.min(4000 * 0.48, Math.max(100, hz[k & 3]! * ((k >> 2) + 1)));
+      const om = 2 * Math.PI * f * pdt, al = Math.sin(om) / 10, a0 = 1 + al;
       notchCo[k] = [1 / a0, (-2 * Math.cos(om)) / a0, 1 / a0, (-2 * Math.cos(om)) / a0, (1 - al) / a0, Math.min(1, Math.max(0, (f - 100) / 50))];
     }
     if (s.oscillation) oscPhase += 2 * Math.PI * s.oscillation.hz * dt;
@@ -182,14 +185,18 @@ export function makeBetaflight(partial: Partial<BfScenario> = {}): SynthLog<BfSc
       const resonant = res && air ? res[a]!.step(r.normal()) * s.resonance!.amp * (0.4 + thr) * (a === 2 ? 0.3 : 1) : 0;
       const white = r.normal() * 1.6;
       raw[a] = body + osc + motorSum[a]! + resonant + white;
-      let x = noiseLpf[a]![0]!.step(raw[a]!);
-      if (s.rpmFilter) for (let k = 0; k < 12; k++) {
-        const c = notchCo[k]!, z = notch[a]![k]!;
-        const y = c[0]! * x + c[1]! * z[0]! + c[2]! * z[1]! - c[3]! * z[2]! - c[4]! * z[3]!;
-        notch[a]![k] = [x, z[0]!, y, z[2]!];
-        x += (y - x) * c[5]!;
+      for (let q = 1; q <= SUB; q++) {
+        let x = noiseLpf[a]![1]!.step(rawPrev[a]! + ((raw[a]! - rawPrev[a]!) * q) / SUB);
+        if (q % 2) continue;
+        if (s.rpmFilter) for (let k = 0; k < 12; k++) {
+          const c = notchCo[k]!, z = notch[a]![k]!;
+          const y = c[0]! * x + c[1]! * z[0]! + c[2]! * z[1]! - c[3]! * z[2]! - c[4]! * z[3]!;
+          z[1] = z[0]!; z[0] = x; z[3] = z[2]!; z[2] = y;
+          x += (y - x) * c[5]!;
+        }
+        gyro[a] = noiseLpf[a]![0]!.step(x);
       }
-      gyro[a] = noiseLpf[a]![1]!.step(x);
+      rawPrev[a] = raw[a]!;
       const err = sp[a]! - gyro[a]!;
       const [kp, ki, kd] = pids[a]!;
       if (air) iTerm[a] = Math.max(-300, Math.min(300, iTerm[a]! * (1 - 2 * dt) + ki * 0.244381 * err * dt * 0.25));

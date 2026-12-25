@@ -4,7 +4,7 @@ import { airborne, ch, channelGroup, resample, sampleRate, slice, stats, valueAt
 import { hann, prevPow2 } from './fft.ts';
 import { classifyNoise, correlation, throttleMap, welch, windowPsd, type Frame, type NoiseReport, type Psd } from './spectrum.ts';
 import { phaseDelay, stepResponse, type StepResult } from './step.ts';
-import { delayMs, notchQ, type FilterSpec } from './filters.ts';
+import { delayMs, dynCutoff, notchQ, type FilterSpec, type Moment, type Track } from './filters.ts';
 
 export const AXES = ['roll', 'pitch', 'yaw'] as const;
 export type Axis = (typeof AXES)[number];
@@ -18,6 +18,8 @@ export interface AxisSpectrum {
   noise: NoiseReport | null;
   /** Теплова карта сигналу до фільтрів (або після, якщо іншого немає). */
   heat: { rows: (Float32Array | null)[]; df: number; stage: 'pre' | 'post' } | null;
+  /** Вибірка вікон до фільтрів для симулятора: фільтри на борту щомиті інші. */
+  moments: Moment[];
 }
 
 export interface Resistance {
@@ -86,10 +88,11 @@ export function analyze(m: FlightModel, range: Range | null, profile: CraftProfi
   const hoverThrottle = thrAir ? stats(thrAir.v).p50 : null;
   const rpm = channelGroup(m, 'rpm', r);
   const hzAt = motorHzAt(rpm);
+  const motorsAt = (t: number): number[] => rpm.map((c) => valueAt(c, t) / 60).filter(Number.isFinite);
   const med = rpm.length && air.length ? stats(within(rpm[0]!, air).v).p50 / 60 : null;
 
   const spectra = AXES.map((axis, k) => {
-    const s = axisSpectrum(m, r, air, axis, k, thr, hzAt);
+    const s = axisSpectrum(m, r, air, axis, k, thr, hzAt, motorsAt);
     onProgress?.((k + 1) / 5);
     return s;
   });
@@ -119,7 +122,7 @@ export function analyze(m: FlightModel, range: Range | null, profile: CraftProfi
   }
   onProgress?.(0.85);
 
-  const filterRate = m.stack === 'betaflight' ? 1e6 / ((param(m, 'looptime') ?? 125) || 125) : m.highRate.find((h) => h.sensor === 'gyro')?.bursts[0]?.rate ?? 1000;
+  const filterRate = m.stack === 'betaflight' ? 1e6 / (((param(m, 'looptime') ?? 125) || 125) * (param(m, 'pid_process_denom') || 1)) : m.highRate.find((h) => h.sensor === 'gyro')?.bursts[0]?.rate ?? 1000;
   const filters = boardFilters(m, med, hoverThrottle);
   let measured: number | null = null;
   const pre = ch(m, 'gyroRaw.roll', r);
@@ -127,11 +130,11 @@ export function analyze(m: FlightModel, range: Range | null, profile: CraftProfi
   if (pre && post && air.length && pre.t === post.t) {
     const a = within(pre, air);
     const b = within(post, air);
-    measured = phaseDelay(a.v, b.v, sampleRate(pre), 2, 25);
+    measured = phaseDelay(a.v, b.v, sampleRate(pre), 15, 50);
   } else if (pre && post && air.length) {
     const a = within(pre, air);
     const b = within(post, air);
-    if (a.v.length === b.v.length) measured = phaseDelay(a.v, b.v, sampleRate(pre), 2, 25);
+    if (a.v.length === b.v.length) measured = phaseDelay(a.v, b.v, sampleRate(pre), 15, 50);
   }
   const dSpec = (axis: Axis): Psd | null => {
     const d = ch(m, `pidD.${axis}`, r);
@@ -142,14 +145,14 @@ export function analyze(m: FlightModel, range: Range | null, profile: CraftProfi
     range: r, air, airSeconds, hoverThrottle, spectra,
     dterm: { rate: m.channels.has('pidD.roll') ? sampleRate(m.channels.get('pidD.roll')!) : 0, roll: dSpec('roll'), pitch: dSpec('pitch') },
     steps, tracking, motors: motorReport(m, r, air), power: powerReport(m, r, air, hoverThrottle, profile),
-    filters, filterRate, filterDelayMs: filters.length ? delayMs(filters, filterRate) : null, measuredDelayMs: measured, medianMotorHz: med,
+    filters, filterRate, filterDelayMs: filters.length ? delayMs(filters, filterRate, 15, spectra[0]!.moments) : null, measuredDelayMs: measured, medianMotorHz: med,
   };
   onProgress?.(1);
   return out;
 }
 
-function axisSpectrum(m: FlightModel, r: Range, air: Range[], axis: Axis, k: number, thr: ReturnType<typeof ch>, hzAt: (t: number) => number): AxisSpectrum {
-  const none: AxisSpectrum = { axis, rate: 0, pre: null, post: null, noise: null, heat: null };
+function axisSpectrum(m: FlightModel, r: Range, air: Range[], axis: Axis, k: number, thr: ReturnType<typeof ch>, hzAt: (t: number) => number, motorsAt: (t: number) => number[]): AxisSpectrum {
+  const none: AxisSpectrum = { axis, rate: 0, pre: null, post: null, noise: null, heat: null, moments: [] };
   if (!air.length) return none;
   const thrAt = (t: number): number => (thr ? valueAt(thr, t) : NaN);
   let rate: number;
@@ -205,11 +208,13 @@ function axisSpectrum(m: FlightModel, r: Range, air: Range[], axis: Axis, k: num
     return { df, p, windows: list.length };
   };
   const stage = frames.pre.length ? 'pre' : 'post';
+  const every = Math.max(1, Math.ceil(frames.pre.length / 90));
   const fmin = m.stack === 'betaflight' ? 35 : 25;
   return {
     axis, rate, pre: mean(frames.pre), post: mean(frames.post),
     noise: frames[stage].length >= 6 ? classifyNoise(frames[stage], df, fmin, rate / 2) : null,
     heat: frames[stage].length ? { rows: throttleMap(frames[stage], HEAT_BINS).rows, df, stage } : null,
+    moments: frames.pre.filter((_, i) => i % every === 0).map((f) => ({ p: f.p, throttle: f.throttle, motors: motorsAt(f.t) })),
   };
 }
 
@@ -354,31 +359,37 @@ export function boardFilters(m: FlightModel, motorHz: number | null, hover: numb
     const kind = (n: string): FilterSpec['kind'] & ('pt1' | 'pt2' | 'pt3' | 'biquad') => (['pt1', 'biquad', 'pt2', 'pt3'] as const)[p(n)] ?? 'pt1';
     const dynMin = paramAt(m, 'gyro_lpf1_dyn_hz', 0) ?? 0;
     const dynMax = paramAt(m, 'gyro_lpf1_dyn_hz', 1) ?? 0;
-    // dynLpfCutoffFreq(): крива expo на газі
-    const x = hover ?? 0.3;
-    const expo = (param(m, 'gyro_lpf1_dyn_expo') ?? 5) / 10;
-    const curve = x * (1 - x) * expo + x;
-    const lpf1 = dynMin > 0 ? dynMin + (dynMax - dynMin) * curve : p('gyro_lpf1_static_hz');
-    if (lpf1 > 0) out.push({ kind: kind('gyro_lpf1_type'), hz: lpf1 });
-    if (p('gyro_lpf2_static_hz') > 0) out.push({ kind: kind('gyro_lpf2_type'), hz: p('gyro_lpf2_static_hz') });
+    const expo = param(m, 'gyro_lpf1_dyn_expo') ?? 5;
+    if (dynMin > 0) out.push({ kind: kind('gyro_lpf1_type'), hz: dynCutoff(hover ?? 0.3, dynMin, dynMax, expo), dyn: { min: dynMin, max: dynMax, expo } });
+    else if (p('gyro_lpf1_static_hz') > 0) out.push({ kind: kind('gyro_lpf1_type'), hz: p('gyro_lpf1_static_hz') });
+    if (p('gyro_lpf2_static_hz') > 0) out.push({ kind: kind('gyro_lpf2_type'), hz: p('gyro_lpf2_static_hz'), over: param(m, 'pid_process_denom') ?? 1 });
     for (const i of [0, 1]) {
       const hz = paramAt(m, 'gyro_notch_hz', i) ?? 0;
       const cut = paramAt(m, 'gyro_notch_cutoff', i) ?? 0;
       if (hz > 0 && cut > 0 && cut < hz) out.push({ kind: 'notch', hz, q: notchQ(hz, cut) });
     }
     if (p('rpm_filter_harmonics') > 0 && p('dshot_bidir') > 0 && motorHz) {
-      const min = param(m, 'rpm_filter_min_hz') ?? 100;
-      for (let h = 1; h <= p('rpm_filter_harmonics'); h++) for (let k = 0; k < m.motorCount; k++) if (motorHz * h >= min) out.push({ kind: 'notch', hz: motorHz * h, q: (param(m, 'rpm_filter_q') ?? 500) / 100 });
+      const minHz = param(m, 'rpm_filter_min_hz') ?? 100, fadeHz = param(m, 'rpm_filter_fade_range_hz') ?? 50;
+      for (let h = 1; h <= p('rpm_filter_harmonics'); h++) {
+        const weight = (paramAt(m, 'rpm_filter_weights', h - 1) ?? 100) / 100;
+        if (weight > 0) out.push({ kind: 'notch', hz: motorHz * h, q: (param(m, 'rpm_filter_q') ?? 500) / 100, track: { by: 'motors', order: h, minHz, fadeHz, weight } });
+      }
     }
   } else {
     if (p('INS_GYRO_FILTER') > 0) out.push({ kind: 'biquad', hz: p('INS_GYRO_FILTER') });
     for (const pre of ['INS_HNTCH_', 'INS_HNTC2_']) {
       if (p(`${pre}ENABLE`) !== 1) continue;
-      const base = motorHz && p(`${pre}MODE`) >= 2 ? Math.max(motorHz, p(`${pre}FREQ`)) : p(`${pre}FREQ`);
-      const bw = p(`${pre}BW`);
-      if (base <= 0 || bw <= 0) continue;
+      // INS_HNTCH_MODE: 0 — сталий, 1 — за газом, 2 і вище — за обертами чи FFT; OPTS біт 1 — notch на кожен мотор
+      const mode = p(`${pre}MODE`), freq = p(`${pre}FREQ`), bw = p(`${pre}BW`), ref = p(`${pre}REF`);
+      if (freq <= 0 || bw <= 0) continue;
+      const minHz = freq * (param(m, `${pre}FM_RAT`) ?? 1);
+      const by: Track['by'] | null = mode === 1 && ref > 0 ? 'throttle' : mode >= 2 && motorHz ? (p(`${pre}OPTS`) & 2 ? 'motors' : 'mean') : null;
+      const base = by === 'throttle' ? Math.max(minHz, freq * Math.sqrt((hover ?? ref) / ref)) : by ? Math.max(motorHz!, minHz) : freq;
       const mask = p(`${pre}HMNCS`) || 1;
-      for (let h = 0; h < 8; h++) if (mask & (1 << h)) out.push({ kind: 'apnotch', hz: base * (h + 1), bw: (bw * base * (h + 1)) / p(`${pre}FREQ`), att: p(`${pre}ATT`) || 40 });
+      for (let h = 1; h <= 8; h++) if (mask & (1 << (h - 1))) out.push({
+        kind: 'apnotch', hz: base * h, bw: (bw * base * h) / freq, att: p(`${pre}ATT`) || 40,
+        ...(by ? { track: { by, order: h, minHz, fadeHz: 0, weight: 1, ...(by === 'throttle' ? { ref: { throttle: ref, hz: freq } } : {}) } } : {}),
+      });
     }
   }
   return out;

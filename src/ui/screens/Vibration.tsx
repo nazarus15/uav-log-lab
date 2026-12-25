@@ -43,13 +43,13 @@ export function Vibration({ log }: { log: OpenLog }) {
             <h2>{d.vib.sources}</h2>
             {s.noise ? <p>{d.vib.basis[s.noise.basis]}</p> : null}
             {s.noise?.sources.length ? (
-              <div className="scroll"><table><thead><tr><th scope="col">{d.app.source ? d.vib.sources : ''}</th><th scope="col">{d.vib.hz}</th><th scope="col">{d.vib.amplitude}</th><th scope="col">{d.vib.presence}</th></tr></thead>
+              <div className="scroll"><table><thead><tr><th scope="col">{d.vib.kind}</th><th scope="col">{d.vib.hz}</th><th scope="col">{d.vib.amplitude}</th><th scope="col">{d.vib.presence}</th></tr></thead>
                 <tbody>{s.noise.sources.map((x, i) => <tr key={i}><th scope="row">{fill(d.vib.origin[x.origin], { n: x.order ?? '' })}</th><td>{val(x.hz, 'Hz')}</td><td>{val(x.amplitude, '°/s', 1)}</td><td>{val(x.presence * 100, '%')}</td></tr>)}</tbody></table></div>
             ) : <p>{d.vib.noSources}</p>}
           </section>
           {s.heat ? <Heat s={s} title={`${d.vib.heat} (${d.vib[s.heat.stage]})`} note={d.vib.heatText} /> : null}
           {dterm ? <Plot title={`${d.vib.dterm}, ${axis}`} unit="dB" lines={[spectrumLine('d', d.vib.dterm, 3, dterm, Math.min(1000, a.dterm.rate / 2))]} x={[0, Math.min(1000, a.dterm.rate / 2)]} digits={0} xUnit="Hz" /> : null}
-          <Simulator key={`${log.id}-${JSON.stringify(a.filters)}`} s={s} board={a.filters} rate={a.filterRate} measured={a.measuredDelayMs} fmax={fmax} />
+          <Simulator key={`${log.id}-${JSON.stringify(a.filters)}`} s={s} board={a.filters} rate={a.filterRate} measured={a.measuredDelayMs} fmax={fmax} dynNotch={log.meta.params.some(([n, v]) => n === 'dyn_notch_count' && Number(v.value) > 0)} />
         </>
       ) : <p className="empty-note">{d.vib.noFast}</p>}
       {has('vibe.x') ? <TimePlot log={log} ids={['vibe.x', 'vibe.y', 'vibe.z']} title={d.vib.vibe} unit="m/s²" digits={0} names={{ 'vibe.x': 'X', 'vibe.y': 'Y', 'vibe.z': 'Z' }} limits={[{ y: 30, label: `${d.vib.limitOk} ${unit('m/s²')}` }, { y: 60, label: `${d.vib.limitBad} ${unit('m/s²')}` }]} /> : null}
@@ -60,24 +60,23 @@ export function Vibration({ log }: { log: OpenLog }) {
 
 const KINDS = ['pt1', 'pt2', 'pt3', 'biquad', 'notch'] as const;
 
-function Simulator({ s, board, rate, measured, fmax }: { s: AxisSpectrum; board: FilterSpec[]; rate: number; measured: number | null; fmax: number }) {
+function Simulator({ s, board, rate, measured, fmax, dynNotch }: { dynNotch: boolean; s: AxisSpectrum; board: FilterSpec[]; rate: number; measured: number | null; fmax: number }) {
   const { d, val, num, unit } = useI18n();
   const [list, setList] = useState<FilterSpec[]>(board);
   const pre = s.pre;
   const calc = useMemo(() => {
     if (!pre) return null;
     const run = (f: FilterSpec[]): { psd: { df: number; p: Float64Array; windows: number }; delay: number; noise: number } => {
-      const psd = { df: pre.df, p: applyToPsd(pre.p, pre.df, f, rate), windows: pre.windows };
-      return { psd, delay: delayMs(f, rate), noise: bandRms(psd, 60, s.rate / 2) };
+      const psd = { df: pre.df, p: applyToPsd(pre.p, pre.df, f, rate, s.moments), windows: pre.windows };
+      return { psd, delay: delayMs(f, rate, 15, s.moments), noise: bandRms(psd, 60, s.rate / 2) };
     };
     return { now: run(board), next: run(list) };
-  }, [pre, board, list, rate, s.rate]);
+  }, [pre, board, list, rate, s.rate, s.moments]);
   const lines = useMemo(() => (pre && calc ? [spectrumLine('pre', d.vib.pre, 0, pre, fmax), spectrumLine('now', d.vib.now, 1, calc.now.psd, fmax), spectrumLine('next', d.vib.predicted, 2, calc.next.psd, fmax, 700, true)] : []), [pre, calc, d, fmax]);
   const set = (i: number, f: FilterSpec): void => setList(list.map((x, k) => (k === i ? f : x)));
   const pristine = list === board;
-  // Однакові notch на чотири мотори показуємо одним рядком
-  const groups = list.map((f, i) => ({ f, i })).filter(({ f, i }) => i === 0 || JSON.stringify(list[i - 1]) !== JSON.stringify(f));
-  const same = (f: FilterSpec): number[] => list.flatMap((x, i) => (JSON.stringify(x) === JSON.stringify(f) ? [i] : []));
+  /** Фільтр, що ходить за обертами або газом: його частота — не число, а правило. */
+  const live = (f: FilterSpec): string => ('track' in f && f.track ? fill(f.track.by === 'throttle' ? d.vib.byThrottle : d.vib.byRpm, { n: f.track.order }) : 'dyn' in f && f.dyn ? `${num(f.dyn.min)}–${num(f.dyn.max)} ${unit('Hz')}` : '');
   return (
     <section className="sim">
       <h2>{d.vib.sim}</h2>
@@ -86,21 +85,19 @@ function Simulator({ s, board, rate, measured, fmax }: { s: AxisSpectrum; board:
         <>
           <div className="sim-grid">
             <div className="filters">
-              {groups.map(({ f, i }) => {
-                const idx = same(f);
-                const every = (n: FilterSpec): void => setList(list.map((x, k) => (idx.includes(k) ? n : x)));
-                const upd = idx.length > 1 ? every : (n: FilterSpec): void => set(i, n);
+              {list.map((f, i) => {
+                const upd = (n: FilterSpec): void => set(i, n);
                 return (
                   <div key={i} className="filter">
                     <label>{d.vib.type}<select value={f.kind} disabled={f.kind === 'apnotch'} onChange={(e) => {
                       const kind = e.target.value as (typeof KINDS)[number];
-                      upd(kind === 'notch' ? { kind, hz: f.hz, q: 5 } : { kind, hz: f.hz });
+                      upd(kind === 'notch' ? { kind, hz: Math.round(f.hz), q: 5 } : { kind, hz: Math.round(f.hz) });
                     }}>{f.kind === 'apnotch' ? <option value="apnotch">notch</option> : KINDS.map((k) => <option key={k} value={k}>{k === 'biquad' ? 'BIQUAD' : k === 'notch' ? 'notch' : k.toUpperCase()}</option>)}</select></label>
-                    <label>{d.vib.cutoff}, {unit('Hz')}<input type="number" min={5} max={Math.floor(rate / 2) - 1} step={5} value={Math.round(f.hz)} onChange={(e) => { const hz = Number(e.target.value); if (hz >= 1) upd({ ...f, hz }); }} /></label>
+                    <label>{d.vib.cutoff}{live(f) ? '' : ', '}{live(f) ? <output>{live(f)}</output> : <>{unit('Hz')}<input type="number" min={5} max={Math.floor(rate / 2) - 1} step={5} value={Math.round(f.hz)} onChange={(e) => { const hz = Number(e.target.value); if (hz >= 1) upd({ ...f, hz }); }} /></>}</label>
                     {f.kind === 'notch' ? <label>{d.vib.q}<input type="number" min={0.5} max={20} step={0.5} value={f.q} onChange={(e) => { const q = Number(e.target.value); if (q > 0) upd({ ...f, q }); }} /></label> : null}
                     {f.kind === 'apnotch' ? <label>{d.vib.bw}, {unit('Hz')}<input type="number" min={5} max={250} step={5} value={Math.round(f.bw)} onChange={(e) => { const bw = Number(e.target.value); if (bw > 0) upd({ ...f, bw }); }} /></label> : null}
-                    <span className="times">{idx.length > 1 ? `×${idx.length}` : ''}</span>
-                    <button type="button" className="small" onClick={() => setList(list.filter((_, k) => !idx.includes(k)))}>{d.vib.removeFilter}</button>
+                    {live(f) ? <button type="button" className="small" onClick={() => upd('track' in f && f.track ? ({ ...f, hz: Math.round(f.hz), track: undefined } as FilterSpec) : ({ kind: f.kind, hz: Math.round(f.hz) } as FilterSpec))}>{d.vib.freeze}</button> : null}
+                    <button type="button" className="small" onClick={() => setList(list.filter((_, k) => k !== i))}>{d.vib.removeFilter}</button>
                   </div>
                 );
               })}
@@ -112,7 +109,7 @@ function Simulator({ s, board, rate, measured, fmax }: { s: AxisSpectrum; board:
             </dl>
           </div>
           <Plot title={d.vib.spectrum} unit="dB" lines={lines} x={[0, fmax]} y={dbRange(lines.slice(0, 2))} height={230} digits={0} xUnit="Hz" />
-          <p className="muted">{measured !== null ? `${fill(d.vib.measured, { v: num(measured, 2) })}. ` : ''}{d.vib.simDyn} {d.vib.simWarn}</p>
+          <p className="muted">{measured !== null ? `${fill(d.vib.measured, { v: num(measured, 2) })}. ` : ''}{d.vib.simDyn} {dynNotch ? d.vib.simDynNotch : ''} {d.vib.simWarn}</p>
         </>
       )}
     </section>
