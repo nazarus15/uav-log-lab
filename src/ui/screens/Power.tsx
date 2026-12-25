@@ -21,6 +21,7 @@ export function Power({ log }: { log: OpenLog }) {
   if (!a) return <p className="wait" role="status">{d.strip.busy}</p>;
   const p = a.power;
   const has = (id: string): boolean => log.meta.channels.some((c) => c.id === id);
+  const uneven = log.report?.findings.find((f) => f.rule === 'motor-imbalance')?.outcome;
   const reserve = RESERVE_CELL[profile?.chemistry ?? 'lipo'];
   return (
     <div className={log.busy ? 'stale' : ''}>
@@ -37,12 +38,12 @@ export function Power({ log }: { log: OpenLog }) {
             [d.power.hover, p.hoverAmps !== null ? val(p.hoverAmps, 'A', 1) : '—'],
             [d.power.leftCap, p.minutesLeft !== null ? `≈ ${val(p.minutesLeft, 'min')}` : '—', p.minutesLeft !== null ? d.power.leftText : d.power.noForecast],
           ]} />
-          <TimePlot log={log} ids={['vbat']} title={d.power.voltage} unit="V" digits={2} {...(p.cells ? { limits: [{ y: reserve * p.cells, label: fill(d.power.left, { v: num(reserve, 1) }) }] } : {})} />
+          <TimePlot log={log} ids={['vbat']} title={d.power.voltage} unit="V" digits={2} {...(p.cells ? { limits: [{ y: reserve * p.cells, label: fill(d.power.reserve, { v: num(reserve, 1) }) }] } : {})} />
           {has('current') ? <TimePlot log={log} ids={['current']} title={d.power.current} unit="A" digits={1} colors={{ current: 2 }} note={d.power.iv} /> : null}
           {has('mah') ? <TimePlot log={log} ids={['mah']} title={d.power.used} unit="mAh" digits={0} height={130} colors={{ mah: 3 }} /> : null}
         </>
       ) : <p className="empty-note">{d.power.noPower}</p>}
-      {a.motors?.mean.length ? <section><h2>{d.power.balance}</h2><MotorBars mean={a.motors.mean} /><p className="muted">{d.power.balanceText}</p></section> : null}
+      {a.motors?.mean.length ? <section><h2>{d.power.balance}</h2><MotorBars mean={a.motors.mean} />{uneven?.status === 'fired' ? <p>{d.rules['motor-imbalance'].why[uneven.why as 'single' | 'pair']} <a href="#/log/findings/motor-imbalance">{d.power.balanceLink}</a></p> : <p className="muted">{fill(d.power.balanceText, { v: num(a.motors.spreadPct) })}</p>}</section> : null}
     </div>
   );
 }

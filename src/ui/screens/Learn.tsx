@@ -164,7 +164,7 @@ function Quiz() {
           <aside>
             <h2>{d.learn.question}</h2>
             <div className="options">{options.map((o) => <button key={o} type="button" disabled={!!pick && o !== pick && o !== e.answer} className={pick ? (o === e.answer ? 'right' : o === pick ? 'wrong' : '') : ''} onClick={() => choose(o)}>{title(o)}</button>)}</div>
-            {pick ? <div role="status"><p><b>{pick === e.answer ? d.learn.correct : fill(d.learn.wrong, { name: title(e.answer) })}</b></p><p>{fill(ruleText(d, e.answer).means)}</p>{spot ? <p>{fill(d.learn.look, { t: `${time(spot.x0 + 0.5)}–${time(spot.x1 - 0.5)}` })}</p> : null}
+            {pick ? <div role="status"><p><b>{pick === e.answer ? d.learn.correct : fill(d.learn.wrong, { name: title(e.answer) })}</b></p><p>{fill(ruleText(d, e.answer).means, o?.status === 'fired' ? o.vars : {})}</p>{spot ? <p>{fill(d.learn.look, { t: `${time(spot.x0 + 0.5)}–${time(spot.x1 - 0.5)}` })}</p> : null}
               <div className="actions"><button type="button" className="primary" onClick={next}>{d.learn.next}</button><button type="button" onClick={() => void openScenario(id, `${d.learn.quiz} ${n + 1}`).then(() => go('log', 'findings', e.answer))}>{d.learn.openFull}</button></div></div> : null}
             {score.all ? <p className="muted">{fill(d.learn.score, { n: score.good, all: score.all })}</p> : null}
           </aside>

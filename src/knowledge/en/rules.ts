@@ -217,7 +217,7 @@ export const rules: Record<keyof typeof uk, RuleText> = {
   },
   'motor-imbalance': {
     title: 'Motors are loaded unevenly: most on no. {motor}',
-    means: 'In level flight one side works harder. The control reserve on that side is smaller.',
+    means: 'In level flight motor {motor} works hardest. The control reserve on its side is smaller.',
     why: { single: 'One motor stands out: more likely the motor, prop or arm. Wind may contribute.', pair: 'Neighbouring motors are loaded: looks like a shifted centre of gravity. Wind may contribute.' },
     causes: ['Battery or camera shifts the centre of gravity', 'A motor is tilted', 'Damaged prop or weak motor', 'Strong wind while hovering'],
     checks: ['Hang the craft by its centre and see whether it tilts', 'Check that all motors sit level', 'Swap props and see whether the picture changes', 'Repeat the hover without wind'],
