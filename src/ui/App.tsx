@@ -92,12 +92,12 @@ function Shell() {
       </header>
       <Notices />
       {route.page === 'log' && log ? (
-        <div className={`log-head no-print${route.sub === 'overview' ? ' at-overview' : ''}`}>
+        <section className={`log-head no-print${route.sub === 'overview' ? ' at-overview' : ''}`} aria-label={log.name}>
           {logs.length > 1 ? <label className="log-pick"><span className="visually-hidden">{d.home.opened}</span><select value={log.id} onChange={(e) => activate(e.target.value)}>{logs.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label> : <strong className="log-name">{log.name}</strong>}
           <span className="muted log-fw">{log.meta.firmware}</span>
           <button type="button" className="small" onClick={() => { closeLog(log.id); if (logs.length < 2) go(); }}>{d.app.close}</button>
           <Strip key={log.id} log={log} />
-        </div>
+        </section>
       ) : null}
       <div className={route.page === 'log' && log ? 'with-tabs' : 'plain'}>
         {route.page === 'log' && log ? <nav ref={tabs} className="tabs no-print" aria-label={d.app.log}>{LOG_TABS.map((t) => <a key={t} href={`#/log/${t}`} aria-current={route.sub === t ? 'page' : undefined}>{d.tabs[t]}{t === 'findings' && log.report ? <span className="count">{log.report.findings.filter((f) => f.outcome.status === 'fired').length}</span> : null}</a>)}</nav> : null}

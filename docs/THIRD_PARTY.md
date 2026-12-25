@@ -13,6 +13,6 @@
 
 Через GPL-3.0 у джерелах увесь проєкт — GPL-3.0.
 
-Лише для розробки: Vite, Vitest, Playwright, ESLint, TypeScript та їхні залежності (MIT, Apache-2.0, ISC, BSD, BlueOak-1.0.0, MPL-2.0, CC-BY-4.0). У збірку вони не потрапляють.
+Лише для розробки: Vite, Vitest, Playwright, axe-core, ESLint, TypeScript та їхні залежності (MIT, Apache-2.0, ISC, BSD, BlueOak-1.0.0, MPL-2.0, CC-BY-4.0). У збірку вони не потрапляють.
 
 Перевірка парсерів: `pymavlink` (LGPL-3.0) і `blackbox-tools` (GPL-3.0) запускаються окремо, у репозиторії їх немає.

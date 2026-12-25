@@ -76,7 +76,7 @@ export function download(name: string, data: BlobPart, type: string): void {
 }
 
 export const Empty = ({ title, text, children }: { title: string; text?: string; children?: ReactNode }) => (
-  <div className="empty"><h2>{title}</h2>{text ? <p>{text}</p> : null}{children}</div>
+  <div className="empty"><h1>{title}</h1>{text ? <p>{text}</p> : null}{children}</div>
 );
 
 export function Facts({ rows }: { rows: [ReactNode, ReactNode, ReactNode?][] }) {

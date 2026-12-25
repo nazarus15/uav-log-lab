@@ -107,10 +107,9 @@ export function Strip({ log }: { log: OpenLog }) {
         <canvas ref={canvas} aria-hidden="true" />
         {marks.map(({ f, t0, t1 }) => <i key={f.rule} className={`strip-mark ${f.outcome.severity}`} style={{ left: pct(t0), width: `max(3px, ${pct(t1 - t0)})` }} title={`${findingTitle(d, f)} · ${time(t0)}`} />)}
         <div className="shade" style={{ left: 0, width: pct(view.t0) }} /><div className="shade" style={{ left: pct(view.t1), right: 0 }} />
-        <div className="window" style={{ left: pct(view.t0), width: pct(view.t1 - view.t0) }} data-part="move" tabIndex={0} role="slider" aria-label={d.strip.move} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t0)} aria-valuetext={`${time(view.t0)}–${time(view.t1)}`} onKeyDown={nudge('move')}>
-          <span className="grip a" data-part="a" tabIndex={0} role="slider" aria-label={d.strip.start} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t0)} aria-valuetext={time(view.t0)} onKeyDown={(e) => { e.stopPropagation(); nudge('a')(e); }} />
-          <span className="grip b" data-part="b" tabIndex={0} role="slider" aria-label={d.strip.end} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t1)} aria-valuetext={time(view.t1)} onKeyDown={(e) => { e.stopPropagation(); nudge('b')(e); }} />
-        </div>
+        <div className="window" style={{ left: pct(view.t0), width: pct(view.t1 - view.t0) }} data-part="move" tabIndex={0} role="slider" aria-label={d.strip.move} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t0)} aria-valuetext={`${time(view.t0)}–${time(view.t1)}`} onKeyDown={nudge('move')} />
+        <span className="grip a" style={{ left: pct(view.t0) }} data-part="a" tabIndex={0} role="slider" aria-label={d.strip.start} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t0)} aria-valuetext={time(view.t0)} onKeyDown={nudge('a')} />
+        <span className="grip b" style={{ right: pct(total - view.t1) }} data-part="b" tabIndex={0} role="slider" aria-label={d.strip.end} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t1)} aria-valuetext={time(view.t1)} onKeyDown={nudge('b')} />
         <div ref={line} className="strip-cursor" hidden />
       </div>
       <div className="strip-axis" aria-hidden="true">{timeTicks(0, total, Math.max(2, width / 110)).map((t) => t < total * 0.97 ? <span key={t} style={{ left: pct(t) }}>{`${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`}</span> : null)}</div>

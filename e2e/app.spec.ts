@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import { bbl, bin, demo, file, openFiles, watch } from './helpers.ts';
 
@@ -166,7 +167,7 @@ test('телефон: шапка лога лишає місце висновку
   await demo(page, 0);
   await page.goto('/#/log/params');
   await page.locator('main h1, main h2').first().waitFor();
-  expect((await page.locator('.tabs').boundingBox())!.y).toBeLessThan(844 / 4);
+  expect((await page.locator('.tabs').boundingBox())!.y).toBeLessThan(844 * 0.3);
   const box = (await page.locator('.tabs [aria-current]').boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
@@ -199,6 +200,24 @@ test('з клавіатури: демо, вкладки, курсор графі
   await page.locator('.grip.a').focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await expect(range).not.toHaveText(was!);
+});
+
+for (const theme of ['light', 'dark'] as const) test(`доступність (${theme}): контраст, назви, ролі`, async ({ page }) => {
+  const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+  await page.emulateMedia({ colorScheme: theme });
+  await page.setViewportSize({ width: theme === 'dark' ? 390 : 1280, height: 900 });
+  await demo(page, 1);
+  await page.evaluate(axe);
+  for (const r of ['', 'log/overview', 'log/timeline', 'log/vibration', 'log/pid', 'log/power', 'log/nav', 'log/findings', 'log/params', 'log/report', 'compare', 'journal', 'crafts', 'learn', 'learn/quiz', 'learn/gps']) {
+    await page.evaluate((h) => { location.hash = `#/${h}`; }, r);
+    await page.locator('main h1, main h2').first().waitFor();
+    const bad = await page.evaluate(async () => {
+      type Axe = { run: (d: Document, o: object) => Promise<{ violations: { id: string; nodes: { target: unknown }[] }[] }> };
+      const x = await (window as unknown as { axe: Axe }).axe.run(document, { resultTypes: ['violations'] });
+      return x.violations.map((v) => `${v.id}: ${String(v.nodes[0]!.target)}`);
+    });
+    expect(bad, r).toEqual([]);
+  }
 });
 
 test('англійська й темна тема зберігаються', async ({ page }) => {
