@@ -1,3 +1,4 @@
+import type { Range } from '../model/series.ts';
 import type { Analysis } from '../dsp/analyze.ts';
 import type { CraftProfile, FlightModel, Stack } from '../model/types.ts';
 
@@ -22,7 +23,7 @@ export interface Evidence {
 export type OkNote = 'brief' | 'cleanEnd' | 'calm' | 'conditions';
 
 export type Outcome =
-  | { status: 'fired'; severity: Severity; confidence: Confidence; why: string; evidence: Evidence[]; vars?: Record<string, number | string> }
+  | { status: 'fired'; severity: Severity; confidence: Confidence; why: string; evidence: Evidence[]; vars?: Record<string, number | string>; /** Усі випадки проблеми: для смуги польоту й шкали. */ times?: Range[] }
   /** `note` пояснює, чому число за межею все одно не проблема. */
   | { status: 'ok'; evidence?: Evidence[]; note?: OkNote }
   | { status: 'nodata'; missing: string[] };

@@ -115,6 +115,13 @@ describe('тексти', () => {
   it('в англійських текстах немає кирилиці', () => {
     expect(JSON.stringify(en).match(/[а-яіїєґ]{3,}/gi)).toBeNull();
   });
+  it('несправність у вправі й журналі названа проблемою і без порожніх змінних', () => {
+    for (const r of RULES) for (const d of [uk, en]) {
+      const name = d.faults[r.id] ?? (d.rules as Record<string, { title: string }>)[r.id]!.title;
+      expect(name, r.id).not.toMatch(/[{}]/);
+      if (r.id !== 'gps-jump') expect(name, r.id).not.toBe(d.checks[r.id]); // «Стрибки позиції» — і перевірка, і несправність
+    }
+  });
   it('кожне правило має текст, перевірку й джерело або позначку евристики', () => {
     expect(RULES.length).toBeGreaterThanOrEqual(30);
     for (const r of RULES) for (const d of [uk, en]) {

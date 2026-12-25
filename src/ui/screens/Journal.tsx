@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fill, useI18n } from '../../i18n/index.ts';
 import { all, backup, put, readBackup, remove, restore, type FlightRecord } from '../../storage/db.ts';
-import { download, checkName } from '../bits.tsx';
+import { download, faultName } from '../bits.tsx';
 import { Plot } from '../plot/Plot.tsx';
 import { loadProfiles, useStore } from '../store.ts';
 
@@ -52,7 +52,7 @@ export function Journal() {
             <tr key={r.id}>
               <td><input type="date" value={r.date} aria-label={d.journal.date} onChange={(e) => e.target.value && void change(r, { date: e.target.value })} /></td>
               <th scope="row">{r.craft}<small>{r.file} · {time(r.duration)}{r.craftId ? ` · ${profiles.find((p) => p.id === r.craftId)?.name ?? ''}` : ''}</small></th>
-              <td>{r.critical || r.warnings ? `${r.critical} ${d.journal.c}, ${r.warnings} ${d.journal.w}` : d.journal.clean}<small>{r.rules.slice(0, 3).filter((x) => x in d.rules).map((x) => checkName(d, x)).join('; ')}</small></td>
+              <td>{r.critical || r.warnings ? `${r.critical} ${d.journal.c}, ${r.warnings} ${d.journal.w}` : d.journal.clean}<small>{r.rules.slice(0, 3).filter((x) => x in d.rules).map((x) => faultName(d, x)).join('; ')}</small></td>
               <td><input value={r.note} aria-label={d.journal.note} onChange={(e) => void change(r, { note: e.target.value })} /></td>
               <td><button type="button" className="small" onClick={() => { if (confirm(d.journal.confirmDelete)) void remove('flights', r.id).then(load); }}>{d.app.delete}</button></td>
             </tr>

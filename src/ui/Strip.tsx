@@ -82,6 +82,7 @@ export function Strip({ log }: { log: OpenLog }) {
   const air = meta.air;
   const fired = (log.report?.findings ?? []).filter((f): f is Finding & { outcome: { status: 'fired' } } => f.outcome.status === 'fired');
   const marks = fired.flatMap((f) => {
+    if (f.outcome.times) return f.outcome.times.map((r) => ({ f, ...r }));
     const e = f.outcome.evidence.find((x) => x.t0 !== undefined);
     return e && (e.t1 === undefined || e.t1 - e.t0! < total * 0.8) ? [{ f, t0: e.t0!, t1: e.t1 ?? e.t0! }] : [];
   });
@@ -105,7 +106,7 @@ export function Strip({ log }: { log: OpenLog }) {
       </div>
       <div className="strip-box" ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <canvas ref={canvas} aria-hidden="true" />
-        {marks.map(({ f, t0, t1 }) => <i key={f.rule} className={`strip-mark ${f.outcome.severity}`} style={{ left: pct(t0), width: `max(3px, ${pct(t1 - t0)})` }} title={`${findingTitle(d, f)} · ${time(t0)}`} />)}
+        {marks.map(({ f, t0, t1 }) => <i key={`${f.rule}${t0}`} className={`strip-mark ${f.outcome.severity}`} style={{ left: pct(t0), width: `max(3px, ${pct(t1 - t0)})` }} title={`${findingTitle(d, f)} · ${time(t0)}`} />)}
         <div className="shade" style={{ left: 0, width: pct(view.t0) }} /><div className="shade" style={{ left: pct(view.t1), right: 0 }} />
         <div className="window" style={{ left: pct(view.t0), width: pct(view.t1 - view.t0) }} data-part="move" tabIndex={0} role="slider" aria-label={d.strip.move} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t0)} aria-valuetext={`${time(view.t0)}–${time(view.t1)}`} onKeyDown={nudge('move')} />
         <span className="grip a" style={{ left: pct(view.t0) }} data-part="a" tabIndex={0} role="slider" aria-label={d.strip.start} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={Math.round(view.t0)} aria-valuetext={time(view.t0)} onKeyDown={nudge('a')} />

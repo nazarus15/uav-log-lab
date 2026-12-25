@@ -3,6 +3,8 @@ import { localPosition } from '../src/model/fromBetaflight.ts';
 import type { Channel } from '../src/model/types.ts';
 import { parseParamText } from '../src/model/paramFile.ts';
 import { withoutIds } from '../src/model/private.ts';
+import { analyze } from '../src/dsp/analyze.ts';
+import { runRules } from '../src/rules/index.ts';
 import { beyond } from '../src/rules/types.ts';
 import { ap, bf, outcomes } from './helpers.ts';
 
@@ -20,6 +22,14 @@ describe('хибні тривоги зі справжніх логів', () => {
     const c = m.channels.get('vcc')!;
     m.channels.set('vcc', { ...c, v: c.v.map(() => NaN) });
     expect(outcomes(m)['ap-board-voltage']!.status).toBe('nodata');
+  });
+  it('відрізок без супутників посеред логу, де вони були, — втрата, а не холодний старт', () => {
+    const m = bf({ gps: { sats: 19, dropAt: null, dropAmps: 45 } });
+    const all = outcomes(m)['gps-lost']!;
+    expect(all.status === 'fired' && all.times!.length).toBeGreaterThan(3);
+    const [first] = all.status === 'fired' ? all.times! : [];
+    const a = analyze(m, { t0: first!.t0 + 0.4, t1: first!.t1 - 0.6 }, null);
+    expect(runRules({ m, a, profile: null }).find((f) => f.rule === 'gps-lost')!.outcome).toMatchObject({ severity: 'critical', why: 'gone' });
   });
   it('ARM і EV про ту саму подію не подвоюють озброєння', () => {
     const m = ap();

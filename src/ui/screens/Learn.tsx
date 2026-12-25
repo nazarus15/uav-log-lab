@@ -4,7 +4,7 @@ import { QUIZ, CATALOG, type ScenarioId } from '../../synth/catalog.ts';
 import { LogClient } from '../../workers/client.ts';
 import type { Envelope, Meta, Report } from '../../workers/protocol.ts';
 import { valueNear } from '../plot/value.ts';
-import { ruleText, checkName } from '../bits.tsx';
+import { ruleText, faultName } from '../bits.tsx';
 import { Plot } from '../plot/Plot.tsx';
 import { dbRange, spectrumLine } from '../plot/spectrumLines.ts';
 import { stepLines } from '../plot/stepLines.ts';
@@ -120,7 +120,7 @@ function Quiz() {
     const others = [...new Set(QUIZ.map((k) => (CATALOG[k] as { answer: string }).answer))].filter((x) => x !== e.answer);
     return shuffle([e.answer, ...shuffle(others).slice(0, 3)]);
   }, [e.answer]);
-  const title = (r: string): string => checkName(d, r);
+  const title = (r: string): string => faultName(d, r);
   const choose = (o: string): void => {
     if (pick) return;
     setPick(o);
@@ -208,7 +208,7 @@ function GpsGuide() {
       <p><a href="#/learn">← {d.learn.title}</a></p>
       <h1>{d.gps.title}</h1>
       <p className="lead">{d.gps.lead}</p>
-      <section className="callout"><h2>{d.gps.yourLog}</h2><p>{!log ? d.gps.logNone : o?.status === 'fired' && o.why === 'sudden' ? fill(d.gps.logSudden, { from: o.vars?.from ?? '', to: o.vars?.to ?? '', t: time(ev[0]?.t0 ?? 0), v: value('vbatThen') !== null ? val(value('vbatThen')!, 'V', 1) : '—', a: value('ampsThen') !== null ? val(value('ampsThen')!, 'A') : '—' }) : o?.status === 'fired' ? fill(d.rules['gps-lost'].why.never) : d.gps.logOk}</p></section>
+      <section className="callout"><h2>{d.gps.yourLog}</h2><p>{!log ? d.gps.logNone : o?.status === 'fired' && o.why === 'sudden' ? fill(d.gps.logSudden, { from: o.vars?.from ?? '', to: o.vars?.to ?? '', t: time(ev[0]?.t0 ?? 0), v: value('vbatThen') !== null ? val(value('vbatThen')!, 'V', 1) : '—', a: value('ampsThen') !== null ? val(value('ampsThen')!, 'A') : '—' }) : o?.status === 'fired' ? fill(d.rules['gps-lost'].why[o.why as 'never'], o.vars) : d.gps.logOk}</p></section>
       <div className="split">
         <section><h2>{d.gps.visible}</h2><ul>{d.gps.visibleItems.map((x) => <li key={x}>{x}</li>)}</ul></section>
         <section><h2>{d.gps.hidden}</h2><ul>{d.gps.hiddenItems.map((x) => <li key={x}>{x}</li>)}</ul></section>

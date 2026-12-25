@@ -27,12 +27,14 @@ export function Overview({ log }: { log: OpenLog }) {
       setSaved('error');
     }
   };
+  // Короткий відрізок — інша причина браку даних, ніж невімкнений запис
+  const span = log.view.t1 - log.view.t0, short = v.id === 'blind' && span < 5 && meta.duration > 5;
   const modes = [...new Set(meta.modes.map((m) => m.name))];
   return (
     <div className="overview">
       <header className={`verdict ${v.id}`}>
         <Sign tone={v.id === 'clear' ? 'ok' : v.id === 'blind' ? 'nodata' : v.id} />
-        <div><h1>{d.overview.verdict[v.id]}</h1><p>{fill(d.overview.verdictText[v.id], { c: v.c, w: v.w, ok: v.ok })}</p></div>
+        <div><h1>{short ? fill(d.overview.shortTitle, { v: num(span, 1) }) : d.overview.verdict[v.id]}</h1><p>{short ? d.overview.shortText : fill(d.overview.verdictText[v.id], { c: v.c, w: v.w, ok: v.ok })}</p></div>
       </header>
       {fired.length ? (
         <section>

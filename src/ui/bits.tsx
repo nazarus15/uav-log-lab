@@ -33,6 +33,8 @@ export const ruleText = (d: Dict, id: string): Dict['rules'][RuleKey] => d.rules
 
 /** Проблема має заголовок із числами, а норма чи брак даних — нейтральну назву перевірки. */
 export const findingTitle = (d: Dict, f: Finding): string => (f.outcome.status === 'fired' ? fill(ruleText(d, f.rule).title, f.outcome.vars) : checkName(d, f.rule));
+/** Несправність без чисел: у вправі й журналі назва перевірки звучала б як справність. */
+export const faultName = (d: Dict, rule: string): string => d.faults[rule] ?? ruleText(d, rule).title;
 export const checkName = (d: Dict, rule: string): string => d.checks[rule] ?? rule;
 
 export function eventText(d: Dict, e: FlightEvent): string {

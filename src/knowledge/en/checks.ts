@@ -10,3 +10,11 @@ export const checks: Record<string, string> = {
   'battery-capacity': 'Capacity used', 'battery-cells': 'Cell count', 'gps-lost': 'Satellite presence', 'gps-quality': 'GPS quality', 'gps-jump': 'Position jumps',
   'radio-link': 'Radio link quality', 'radio-failsafe': 'Radio failsafe', 'battery-failsafe': 'Battery failsafe', 'hover-throttle': 'Hover throttle',
 };
+
+/** A fault without numbers: for the exercise and the journal. */
+export const faults: Record<string, string> = {
+  'ap-vibration': 'Strong vibration', 'ap-clipping': 'Accelerometer hits its limit', 'ap-lane-switch': 'EKF switches lanes', 'ap-mag-interference': 'Current disturbs the compass',
+  'ap-attitude-divergence': 'Craft does not follow commands', 'ap-notch-missing': 'Motor noise with no notch filter', 'bf-gyro-noise': 'Gyro noise passes the filters', 'bf-dterm-noise': 'D-term feeds noise to motors',
+  'frame-resonance': 'Frame resonance', 'motor-noise': 'Strong motor noise', 'pid-oscillation': 'Craft oscillates by itself', 'step-overshoot': 'Excessive overshoot', 'step-sluggish': 'Slow response',
+  'motor-imbalance': 'Uneven motor load', 'esc-desync': 'Motor lost sync', 'battery-low': 'Cell sagged too low', 'battery-resistance': 'High supply resistance', 'battery-cells': 'Voltage does not match the profile', 'gps-jump': 'Position jumps',
+};

@@ -19,13 +19,18 @@ export const rule: Rule = {
       ...(amps ? [{ label: 'ampsThen', value: valueAt(amps, t), unit: 'A', digits: 0, t0: t, view: 'nav' as const, channel: 'current' }] : []),
     ];
     const top = c.v.reduce((x, y) => Math.max(x, y), 0);
+    const before = m.channels.get('gps.sats')!.v.reduce((x, y, i) => (m.channels.get('gps.sats')!.t[i]! < c.t[0]! ? Math.max(x, y) : x), 0);
+    if (top < 4 && before >= 6) return { status: 'fired', severity: 'critical', confidence: 'high', why: 'gone', vars: { from: before, to: top }, times: [{ t0: c.t[0]!, t1: c.t[c.t.length - 1]! }], evidence: [{ label: 'satsMax', value: top, unit: '', digits: 0, threshold: { cmp: '<', value: 4 }, view: 'nav', channel: 'gps.sats' }, ...state(c.t[0]!)] };
     if (top < 4) return { status: 'fired', severity: 'warning', confidence: 'medium', why: 'never', evidence: [{ label: 'satsMax', value: top, unit: '', digits: 0, threshold: { cmp: '<', value: 4 }, view: 'nav', channel: 'gps.sats' }, ...state(c.t[0]!)], vars: { mode: param(m, 'gps_provider') ?? '' } };
     const drops: { i: number; j: number }[] = [];
+    const times: { t0: number; t1: number }[] = [];
     for (let i = 0, j = 0; i < c.v.length; i++) {
       while (c.t[i]! - c.t[j]! > 1.5) j++;
       if (c.v[j]! >= 6 && c.v[i]! <= 3 && c.v[i]! < c.v[j]! - 5) {
         drops.push({ i, j });
+        const t0 = c.t[i]!;
         while (i < c.v.length && c.v[i]! < 6) i++;
+        times.push({ t0, t1: c.t[Math.min(i, c.t.length - 1)]! });
         j = i;
       }
     }
@@ -42,7 +47,7 @@ export const rule: Rule = {
         e.push({ label: 'dropsHot', value: `${hot} / ${drops.length}`, unit: '', view: 'nav', channel: 'current' }, { label: 'ampsHot', value: high, unit: 'A', digits: 0, view: 'nav', channel: 'current' });
         if (drops.length >= 3 && hot === drops.length) why = 'current';
       }
-      return { status: 'fired', severity: 'critical', confidence: 'high', why, vars: { from: c.v[j]!, to: c.v[i]!, n: drops.length }, evidence: e };
+      return { status: 'fired', severity: 'critical', confidence: 'high', why, vars: { from: c.v[j]!, to: c.v[i]!, n: drops.length }, times, evidence: e };
     }
     return ok({ label: 'satsMax', value: top, unit: '', digits: 0, view: 'nav', channel: 'gps.sats' });
   },

@@ -1,11 +1,11 @@
 import { glossary } from '../knowledge/en/glossary.ts';
 import { params } from '../knowledge/en/params.ts';
-import { checks } from '../knowledge/en/checks.ts';
+import { checks, faults } from '../knowledge/en/checks.ts';
 import { rules } from '../knowledge/en/rules.ts';
 import type { Dict } from './index.ts';
 
 export const en: Dict = {
-  rules: rules as Dict['rules'], checks, params, glossary,
+  rules: rules as Dict['rules'], checks, faults, params, glossary,
   app: {
     name: 'UAV Log Lab', skip: 'Skip to content', log: 'Log', compare: 'Compare', journal: 'Journal', crafts: 'Craft', learn: 'Learn',
     theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', menu: 'Sections', close: 'Close', cancel: 'Cancel', offline: 'Works offline',
@@ -52,6 +52,7 @@ export const en: Dict = {
       critical: 'Critical findings: {c}, warnings: {w}.', warning: 'No critical findings, warnings: {w}.',
       clear: 'Checks passed: {ok}. This does not guarantee a healthy craft: a log does not see everything.', blind: 'Most checks lacked the records they need. See below what to enable.',
     },
+    shortTitle: 'Only {v} s selected', shortText: 'Short range: most checks need at least a few seconds of flight. Widen it on the strip above.',
     top: 'Most important', all: 'All findings', first: 'First step', craft: 'Craft', firmware: 'Firmware', board: 'Controller', duration: 'Duration', inAir: '{t} in the air', modes: 'Modes', cells: 'Battery', unknown: 'unknown',
     integrity: 'Recording quality', clean: 'Complete, ended properly', truncated: 'The file is cut: everything readable is shown', noEnd: 'No end-of-log mark', corrupt: 'Damaged places: {n}', lost: '{p} % of records missing',
     missing: 'What the log lacks', missingNone: 'All needed data is present.', enable: 'How to enable', bitmask: 'LOG_BITMASK is {value}. To add {list}, set {suggested}.',
@@ -174,7 +175,7 @@ export const en: Dict = {
     title: 'GPS lost on battery', lead: 'On USB there are satellites, but they vanish as soon as the battery is connected, even without the video transmitter. Below is how to find the cause without guessing.',
     visible: 'What the log shows', visibleItems: ['The exact moment satellites vanished', 'Voltage and current at that moment', 'Whether they vanish together with a current rise', 'Whether they return when load drops'],
     hidden: 'What the log cannot show', hiddenItems: ['Voltage at the GPS module itself', 'Supply ripple: logging is far too slow', 'Radio interference at GPS frequencies', 'A poor contact or common ground'],
-    limits: 'So the log can only narrow the causes down. Only a test can establish the cause.', tree: 'Checks, cheapest first', yes: 'Yes', no: 'No', back: 'Back', restart: 'Start over', step: 'Step {n}', result: 'Most likely area', unproven: 'This is a direction, not a proven cause: confirm it by repeating the test both ways.', yourLog: 'In the open log', logSudden: 'Satellites fell from {from} to {to} at {t}. Voltage was {v}, current {a}.', logOk: 'This log has no sudden loss of satellites.', logNone: 'Open a Mark4 log and its data will appear here.',
+    limits: 'So the log can only narrow the causes down. Only a test can establish the cause.', tree: 'Checks, cheapest first', yes: 'Yes', no: 'No', back: 'Back', restart: 'Start over', step: 'Step {n}', result: 'Most likely area', unproven: 'This is a direction, not a proven cause: confirm it by repeating the test both ways.', yourLog: 'In the open log', logSudden: 'Satellites fell from {from} to {to} at {t}. Voltage was {v}, current {a}.', logOk: 'No sudden satellite loss in the selected range.', logNone: 'Open a Mark4 log and its data will appear here.',
     safety: 'Do all checks with props removed. Place the module under open sky and do not move the craft between measurements.',
     nodes: {
       window: { q: 'Were there satellites on USB under open sky for at least 2 minutes, and is the craft in the same place after connecting the battery?', how: 'Without this the comparison means nothing: the module may simply have had no sky.' },

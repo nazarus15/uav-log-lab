@@ -11,3 +11,11 @@ export const checks: Record<string, string> = {
   'battery-capacity': 'Витрата ємності', 'battery-cells': 'Кількість банок', 'gps-lost': 'Наявність супутників', 'gps-quality': 'Якість GPS', 'gps-jump': 'Стрибки позиції',
   'radio-link': 'Якість звʼязку з пультом', 'radio-failsafe': 'Failsafe звʼязку', 'battery-failsafe': 'Захист батареї', 'hover-throttle': 'Газ у висінні',
 };
+
+/** Несправність без чисел: для вправи й журналу. Решта правил має заголовок без змінних. */
+export const faults: Record<string, string> = {
+  'ap-vibration': 'Сильна вібрація', 'ap-clipping': 'Акселерометр упирається в межу', 'ap-lane-switch': 'EKF перемикає ядра', 'ap-mag-interference': 'Струм збиває компас',
+  'ap-attitude-divergence': 'Борт не слухається команди', 'ap-notch-missing': 'Шум моторів без notch-фільтра', 'bf-gyro-noise': 'Шум гіроскопа проходить крізь фільтри', 'bf-dterm-noise': 'D-term передає шум моторам',
+  'frame-resonance': 'Резонанс рами', 'motor-noise': 'Сильний шум від обертання моторів', 'pid-oscillation': 'Борт коливається сам', 'step-overshoot': 'Завелике перерегулювання', 'step-sluggish': 'Повільний відгук',
+  'motor-imbalance': 'Мотори навантажені нерівно', 'esc-desync': 'Мотор утратив синхронізацію', 'battery-low': 'Банка глибоко просідала', 'battery-resistance': 'Великий опір живлення', 'battery-cells': 'Напруга не відповідає профілю', 'gps-jump': 'Стрибки позиції',
+};
