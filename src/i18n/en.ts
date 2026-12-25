@@ -1,0 +1,188 @@
+import { glossary } from '../knowledge/en/glossary.ts';
+import { params } from '../knowledge/en/params.ts';
+import { rules } from '../knowledge/en/rules.ts';
+import type { Dict } from './index.ts';
+
+export const en: Dict = {
+  rules: rules as Dict['rules'], params, glossary,
+  app: {
+    name: 'UAV Log Lab', skip: 'Skip to content', log: 'Log', compare: 'Compare', journal: 'Journal', crafts: 'Craft', learn: 'Learn',
+    theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', menu: 'Sections', close: 'Close', cancel: 'Cancel', offline: 'Works offline',
+    noLog: 'Open a log first', noLogText: 'This section shows data from an open log.', openLog: 'Open a log', yes: 'Yes', delete: 'Delete', dismiss: 'Dismiss', source: 'Code and method: GPL-3.0',
+  },
+  home: {
+    title: 'What happened to the craft?',
+    lead: 'Open an ArduPilot (.bin) or Betaflight (.bbl, .bfl) log. Within a minute you will see what is wrong, how certain it is and what to check.',
+    drop: 'Drop a log here', choose: 'Choose files', dropNow: 'Release to open', privacy: 'The file never leaves this browser: there is no server, everything is computed on your machine.',
+    demo: 'Open a demo', demoNote: 'No log at hand? Demos are synthetic flights with known faults.',
+    demos: {
+      mark4Gps: { title: 'Mark4 10″: GPS drops out', text: 'Betaflight. Satellites vanish when current rises, and the frame resonates.' },
+      apVibration: { title: 'ArduCopter: vibration', text: 'The accelerometer clips, the notch is off, one side is overloaded.' },
+      healthy: { title: 'Healthy craft', text: 'Betaflight without problems: this is what normal looks like.' },
+      pair: { title: 'Before and after', text: 'Two flights with only D changed between them. Opens the comparison.' },
+    },
+    download: 'Download the file', opened: 'Open logs', formats: '.param files and diff all output are accepted on the Parameters tab.',
+  },
+  load: {
+    reading: 'Reading {name}', cancel: 'Cancel', sessions: '{n} recordings in the file', sessionsText: 'Blackbox stores each arming separately. The longest one is usually the flight.', session: 'Recording {n}', size: '{mb} MB', open: 'Open', longest: 'largest',
+    errorTitle: 'Could not open {name}',
+    errors: {
+      empty: 'The file is empty. Copy it from the memory card again.',
+      'unknown-format': 'This does not look like a DataFlash .bin or a Blackbox .bbl. Telemetry .tlog and .zip archives are not supported yet: unpack the archive or take the .bin from the memory card.',
+      'no-messages': 'The ArduPilot format was recognised, but there are no complete records. The file was probably cut at the very start.',
+      'no-session': 'The file contains no start of a Blackbox recording.',
+      'bad-header': 'The Blackbox header is damaged, and frames cannot be decoded without it. If the file has other recordings, try those.',
+      memory: 'The browser ran out of memory. Close other tabs or open the log on a computer.',
+      internal: 'The log broke the analyser. This is a fault of the site, not yours; details below.',
+      cancelled: 'Cancelled.',
+    },
+  },
+  tabs: { overview: 'Overview', timeline: 'Timeline', vibration: 'Vibration', pid: 'PID', power: 'Power', nav: 'Navigation', findings: 'Findings', params: 'Parameters', report: 'Report' },
+  strip: {
+    title: 'Flight', whole: 'Whole flight', air: 'In the air only', range: 'Analysis: {a}–{b}', busy: 'Computing…', start: 'Range start', end: 'Range end', move: 'Move the range',
+    hint: 'Drag along the strip to select a range: every conclusion is recomputed for exactly that range.', profile: 'Craft profile', noProfile: 'No profile (LiPo)', throttle: 'Throttle',
+  },
+  severity: { critical: 'Critical', warning: 'Warning', notice: 'Minor', ok: 'Normal', nodata: 'Not enough data' },
+  confidence: { label: 'Confidence', high: 'high', medium: 'medium', low: 'low' },
+  groups: { vibration: 'Vibration', control: 'Control', power: 'Power', navigation: 'Navigation', radio: 'Radio link', system: 'System' },
+  overview: {
+    verdict: { critical: 'Do not fly until this is resolved', warning: 'Check first, then fly', clear: 'No obvious problems found', blind: 'Too little data to conclude' },
+    verdictText: {
+      critical: 'Critical findings: {c}, warnings: {w}.', warning: 'No critical findings, warnings: {w}.',
+      clear: 'Checks passed: {ok}. This does not guarantee a healthy craft: a log does not see everything.', blind: 'Most checks lacked the records they need. See below what to enable.',
+    },
+    top: 'Most important', all: 'All findings', first: 'First step', craft: 'Craft', firmware: 'Firmware', board: 'Controller', duration: 'Duration', inAir: '{t} in the air', modes: 'Modes', cells: 'Battery', unknown: 'unknown',
+    integrity: 'Recording quality', clean: 'Complete, ended properly', truncated: 'The file is cut: everything readable is shown', noEnd: 'No end-of-log mark', corrupt: 'Damaged places: {n}', lost: '{p} % of records missing',
+    missing: 'What the log lacks', missingNone: 'All needed data is present.', enable: 'How to enable', bitmask: 'LOG_BITMASK is {value}. To add {list}, set {suggested}.',
+    save: 'Add to journal', saved: 'Saved to journal', saveError: 'The browser refused to save: storage may be off in a private window.', details: 'Details',
+  },
+  gaps: {
+    apFastImu: { what: 'No fast IMU: a spectrum is impossible', how: 'INS_LOG_BAT_MASK = 1, INS_LOG_BAT_OPT = 4, reboot and repeat the flight.' },
+    apLowGyroOnly: { what: 'The gyro is logged slowly: motor noise cannot be judged from it', how: 'INS_LOG_BAT_MASK = 1, INS_LOG_BAT_OPT = 4. A slow IMU is blind above its Nyquist frequency.' },
+    apPid: { what: 'No PID terms', how: 'Add bit 12 (PID) to LOG_BITMASK.' },
+    apRpm: { what: 'No motor speed: motor noise is estimated from throttle', how: 'Enable bidirectional DShot or ESC telemetry.' },
+    mag: { what: 'No compass data', how: 'Add bit 13 (COMPASS) to LOG_BITMASK.' },
+    bfRate: { what: 'Logging rate is too low for noise analysis', how: 'Set blackbox_sample_rate to 1/2 or 1/1 to get at least 1–2 kHz.' },
+    bfRaw: { what: 'No gyro before filters', how: 'In Betaflight 4.5+ enable the Unfiltered Gyro field on the Blackbox tab; in older versions set debug_mode = GYRO_SCALED.' },
+    bfRpm: { what: 'No eRPM: motor noise is estimated from throttle', how: 'Enable Bidirectional DShot if the ESC firmware supports it, and the RPM field in Blackbox.' },
+    motors: { what: 'No motor outputs', how: 'ArduPilot: bit 10 (RCOUT). Betaflight: the Motors field in Blackbox.' },
+    battery: { what: 'No battery voltage', how: 'Check BATT_MONITOR or the voltage source on the Power & Battery tab.' },
+    current: { what: 'No current: resistance and consumption cannot be computed', how: 'A current sensor on the ESC or power module is needed.' },
+    gps: { what: 'No GPS', how: 'If a module is fitted, log GPS: bit 2 in LOG_BITMASK or the GPS field in Blackbox.' },
+    radio: { what: 'No RSSI or LQ', how: 'ArduPilot: RSSI_TYPE. Betaflight: the RSSI field in Blackbox.' },
+    noFlight: { what: 'Motors were never armed: there is no flight in this log', how: 'Open another recording or file.' },
+  },
+  finding: {
+    evidence: 'Evidence', causes: 'Possible causes', checks: 'What to check, cheapest first', change: 'Candidate for a single change', changeWhat: 'Change', risk: 'Risk', success: 'Success criterion', rollback: 'Rollback',
+    changeNote: 'Change one thing only. After a minute of flight, land and check motor temperature. Do bench checks only with props removed. This site writes nothing to the controller.',
+    sources: 'Where the limit comes from', heuristic: 'Heuristic: a limit from practice, there is no official source', limit: 'limit {cmp} {value}', showAt: 'Show on chart', params: 'Related parameters', why: 'Why this confidence', missing: 'Missing', filterAll: 'All', filterFired: 'Problems', filterOk: 'Normal', filterNodata: 'No data', none: 'Nothing in this group.',
+    lead: 'Every conclusion has evidence, a limit and a source. Missing data does not mean "all good".',
+  },
+  evidence: {
+    altAtEnd: 'Height at the end', ampsThen: 'Current at that moment', angleError: 'Largest angle error', capacityUsed: 'Capacity used', cellMin: 'Lowest cell voltage', cellStart: 'Cell voltage at start',
+    clipTotal: 'Accelerometer clips', clipWindows: 'Share of time the counter grew', coreSplit: 'Core disagreement', correlation: 'Correlation with current', corruptRecords: 'Damaged records', cpuLoad: 'Processor load (95 %)',
+    dNoise: 'D noise above 60 Hz', desyncTime: 'Stall duration', disarmReason: 'Reason code', errEvent: 'Firmware record', failsafeTime: 'Failsafe duration', fixedPeaks: 'Fixed peaks', gyroPeak: 'Highest rate', hdopMax: 'Worst HDOP',
+    hoverThrottle: 'Median throttle', jumpMeters: 'Impossible move', laneChange: 'Core change', laneCount: 'Core switches', longLoops: 'Long loops per interval', lostRecords: 'Records lost', magChange: 'Field change with current',
+    motorMeans: 'Mean motor outputs', motorPeak: 'Peak frequency', motorRange: 'Motor speed range', motorSpread: 'Difference between motors', notchOn: 'Setting', oscAmp: 'Oscillation amplitude', oscHz: 'Oscillation frequency',
+    overshoot: 'Overshoot', packOhm: 'Pack and wiring resistance', paramValue: 'Parameter', peakAmplitude: 'Peak amplitude', presence: 'Share of time the peak is visible', residualNoise: 'Noise after filters, 60 Hz and up', resonanceAmp: 'Resonance amplitude', resonanceHz: 'Resonance frequency',
+    riseTime: 'Rise time', sagShare: 'Voltage lost at peak current', satsDrop: 'Satellites', satsMax: 'Most satellites', satsMedian: 'Median satellites', saturatedRun: 'Longest saturation', saturatedTime: 'Time saturated', stepWindows: 'Windows with stick motion',
+    throttleAtEnd: 'Throttle at the end', vbatThen: 'Voltage at that moment', vccMin: 'Lowest board voltage', vccSwing: 'Board voltage swing', vibeMax: 'Highest value', vibeP95: 'Vibration (below this 95 % of time)', lqMin: 'Lowest LQ', rssiMin: 'Lowest RSSI',
+    ekf_vel: 'Velocity variance', ekf_pos: 'Position variance', ekf_hgt: 'Height variance', ekf_mag: 'Compass variance',
+  },
+  missing: {
+    altitude: 'height or throttle', attitude: 'desired and actual angle (ATT) in flight', battery: 'battery voltage', cells: 'cell count', cpu: 'processor load (PM)', current: 'current', disarmEvent: 'disarm event', dterm: 'D term',
+    ekf: 'EKF data (XKF4)', ekfCores: 'two EKF cores', events: 'firmware events', fastGyro: 'fast gyro', fastLog: 'logging rate of at least 1 kHz', gps: 'GPS data', gyro: 'gyro', levelFlight: 'at least a few seconds of level flight',
+    loadChange: 'a clear change of load in flight', logStats: 'log loss counter', mag: 'compass', motors: 'motor outputs', params: 'parameters', profile: 'craft profile', rates: 'commanded and actual rotation rate', rpm: 'motor speed', rssi: 'RSSI or LQ',
+    slowFrames: 'slow Blackbox frames', stickMoves: 'sharp stick moves on roll and pitch', throttle: 'throttle', throttleSweep: 'throttle moving from low to high', vcc: 'board voltage (POWR.Vcc)', vibe: 'VIBE',
+  },
+  channels: {
+    gyro: 'Gyro', gyroRaw: 'Unfiltered gyro', setpoint: 'Command', pidP: 'P', pidI: 'I', pidD: 'D', pidF: 'FF', motor: 'Motor', rpm: 'Motor speed', throttle: 'Throttle', vbat: 'Voltage', current: 'Current', mah: 'Used', alt: 'Height',
+    rssi: 'RSSI', lq: 'LQ', acc: 'Acceleration', att: 'Angle', attDes: 'Desired angle', vibe: 'Vibration', clip: 'Clipping, IMU', vcc: 'Board voltage', cpu: 'Processor', longLoops: 'Long loops', logDrops: 'Log drops', 'gps.sats': 'Satellites', 'gps.hdop': 'HDOP', 'gps.fix': 'Fix type',
+    'gps.speed': 'Speed', 'gps.alt': 'GPS height', pos: 'Position from start', ekf: 'EKF', innov: 'Innovation', ekfRoll: 'Roll, core', ekfPitch: 'Pitch, core', 'mag.field': 'Magnetic field', failsafe: 'Failsafe',
+  },
+  timeline: {
+    groups: { rates: 'Rotation rate', attitude: 'Angle', motors: 'Motors', rpm: 'Motor speed', power: 'Voltage', current: 'Current', throttle: 'Throttle', altitude: 'Height', vibe: 'Vibration', gps: 'Satellites', ekf: 'EKF', radio: 'Radio link', field: 'Magnetic field', pid: 'PID terms' },
+    axis: 'Axis', show: 'Charts', stats: 'Range statistics', channel: 'Channel', min: 'Min', mean: 'Mean', max: 'Max', rms: 'RMS', sd: 'SD', events: 'Events', noEvents: 'No events in this range.', zoomIn: 'Zoom in', zoomOut: 'Zoom out', left: 'Left', right: 'Right', reset: 'Whole flight',
+    hint: 'Drag on a chart to zoom in. Ctrl and wheel to scale. Keyboard: arrows move the cursor, + and − change the scale.',
+  },
+  events: {
+    arm: 'Armed', disarm: 'Disarmed', mode: 'Mode: {text}', msg: '{text}', 'bf.start': 'Recording started', 'bf.resume': 'Recording resumed', 'bf.adjust': 'In-flight adjustment', 'bf.failsafe.end': 'Failsafe ended', 'bf.failsafe': 'Failsafe, phase {code}', 'ap.ev': 'Event {code}', 'ap.err': '{sub}: code {code}', cleared: '{sub}: resolved',
+  },
+  disarm: { 0: 'arming disabled', 1: 'failsafe', 2: 'throttle timeout', 3: 'sticks', 4: 'switch', 5: 'crash protection', 6: 'runaway takeoff', 7: 'GPS Rescue', 8: 'serial command', 9: 'landing', 10: 'crashflip', 255: 'system' },
+  subsystems: { 2: 'Receiver', 3: 'Compass', 5: 'Failsafe: radio', 6: 'Failsafe: battery', 8: 'Failsafe: ground station', 9: 'Geofence', 10: 'Mode rejected', 11: 'GPS', 12: 'Crash', 13: 'Flip', 15: 'Parachute', 16: 'EKF check', 17: 'Failsafe: EKF', 18: 'Barometer', 19: 'Processor', 24: 'EKF primary core', 25: 'Thrust loss', 26: 'Failsafe: sensors', 29: 'Failsafe: vibration', 30: 'Internal error' },
+  apEvents: { 10: 'Armed', 11: 'Disarmed', 15: 'Auto-armed', 17: 'Possibly landed', 18: 'Landing complete', 19: 'GPS lost', 25: 'Home set', 28: 'Not landed', 60: 'EKF: yaw reset', 62: 'EKF: primary core changed' },
+  vib: {
+    title: 'Vibration and noise', spectrum: 'Gyro spectrum', pre: 'before filters', post: 'after filters', dterm: 'D-term', heat: 'Spectrum by throttle', heatText: 'A slanted band moves with throttle: that is the motors. A vertical one stays put: that is a resonance.', sources: 'Noise sources', origin: { motor: 'Motor, harmonic {n}', fixed: 'Resonance', throttle: 'Moves with throttle', unknown: 'Undetermined' },
+    hz: 'Frequency', amplitude: 'Amplitude', presence: 'Visible', noSources: 'No distinct peaks.', basis: { rpm: 'The link to motors was checked against measured motor speed.', throttle: 'The log has no motor speed: the link to motors is only an estimate from throttle.', none: 'Throttle barely changed, so a resonance cannot be told from motor noise.' },
+    nyquist: 'Logged at {rate} Hz: the log knows nothing above {n} Hz.', vibe: 'VIBE over time', clip: 'Clipping', noFast: 'No spectrum: the log has no fast gyro. The slow IMU cannot support conclusions about motors.', limitOk: '30: acceptable', limitBad: '60: bad',
+    sim: 'Filter simulator', simText: 'Change a filter and see what happens to the spectrum and the delay. This is a calculation; nothing is written to the controller.', add: 'Add a filter', removeFilter: 'Remove', resetFilters: 'As on the craft', type: 'Type', cutoff: 'Frequency', q: 'Q', bw: 'Width', simDelay: 'Delay at 15 Hz', simNoise: 'Noise above 60 Hz', was: 'was {v}', predicted: 'predicted', now: 'as on the craft', measured: 'Measured delay between signals before and after filters: {v} ms', needRaw: 'The simulator needs the gyro before filters.', simWarn: 'One step at a time. Fewer filters mean more noise at the motors: check their temperature after a minute of flight.',
+    simDyn: 'Dynamic filters are shown for median motor speed and throttle.',
+  },
+  pid: {
+    title: 'PID and response', step: 'Response to a command', stepText: 'The curve shows how the craft answers a sudden command. Ideal reaches 1 quickly with almost no overshoot.', quality: { good: 'good quality', fair: 'fair quality', poor: 'poor quality' }, overshoot: 'Overshoot', rise: 'Rise', delay: 'Delay', coherence: 'Coherence', windows: 'Windows',
+    noStep: { calm: 'The sticks barely moved: the largest command was {v} °/s. Fly 1–2 minutes with sharp moves on roll and pitch, one at a time, back and forth.', short: 'The range is too short. Select at least 8 seconds of flight or the whole flight.', incoherent: 'Craft motion matches the commands poorly: wind, impacts or oscillation. Repeat in calm air with sharp moves.' }, noData: 'No command or gyro.',
+    tracking: 'Command and gyro', error: 'Tracking error (RMS)', parts: 'P, I, D, FF contributions', saturation: 'Motor saturation', saturationText: 'For {p} % of air time at least one motor was at its limit', motors: 'Motor outputs', axis: 'Axis', ideal: 'target',
+  },
+  power: {
+    title: 'Power', voltage: 'Pack voltage', current: 'Current', used: 'Used', minCell: 'Lowest per cell', sag: 'Sag', resistance: 'Pack resistance', r2: 'fit {v}', hover: 'Hover current', left: 'Until {v} V per cell', leftText: 'at the pace of this flight', minutes: '{v} min', noForecast: 'No forecast: a profile, current or level flight is missing.', noPower: 'The log has no battery voltage.',
+    balance: 'Motor load in level flight', balanceText: 'Equal bars mean a centred weight. Wind also shifts the picture.', motor: 'Motor {n}', chemistry: { liion: 'Li-ion', lipo: 'LiPo', lihv: 'LiHV' }, assume: 'No profile selected: LiPo limits.', iv: 'Voltage and current are separate: a shared scale would mislead.',
+  },
+  nav: {
+    title: 'Navigation and radio link', gps: 'Satellites', hdop: 'HDOP', track: 'Track from the start point', trackText: 'Metres north and east. The site never shows or stores real coordinates.', north: 'North', east: 'East', mag: 'Magnetic field and current', ekf: 'EKF variances', ekfText: 'The closer to 0 the better. The failsafe limit is {v}.', innov: 'EKF innovations', radio: 'Radio link', none: 'The log has no GPS, compass or EKF.', gpsGuide: 'GPS lost on battery: check tree', compassCurrent: 'Current',
+    names: { vel: 'velocity', pos: 'position', hgt: 'height', mag: 'compass' },
+  },
+  par: {
+    title: 'Parameters', search: 'Search by name or description', changed: 'Changed only', explained: 'Explained only', name: 'Name', value: 'Value', def: 'Default', what: 'What it does', count: 'Showing {n} of {all}', more: 'Show more', compareWith: 'Compare with a file', compareHint: '.param or diff all text', diffTitle: 'Differences from {name}', here: 'In the log', there: 'In the file', noDiff: 'No differences in shared parameters.', badFile: 'No parameters found in {name}. A .param file or diff all output is needed.', wrongStack: 'The file is from another firmware, so comparing makes no sense.', clear: 'Clear comparison', related: 'Findings', charts: 'Chart', none: 'Nothing found.', noParams: 'The log has no parameters.',
+    equivalents: 'Equivalents in other firmware', equivText: 'Names with the same meaning. Do not copy the numbers: scales differ.', eq: { rateP: 'Rate P, roll', rateI: 'Rate I, roll', rateD: 'Rate D, roll', ff: 'Feedforward, roll', angleP: 'Angle P, roll', gyroLpf: 'Gyro filter', dLpf: 'D-term filter', notch: 'Motor noise filter', hover: 'Hover throttle', lowCell: 'Low battery limit', rcLoss: 'Action on link loss', logs: 'Logging detail' },
+  },
+  report: {
+    title: 'Flight report', export: 'Save HTML', print: 'Print or PDF', preview: 'Preview', fields: 'Your conclusions', conclusion: 'Conclusion', done: 'What was done', next: 'What to check next', conclusionHint: 'One or two sentences: what happened and why you think so', doneHint: 'For example: replaced the prop on motor 3', nextHint: 'For example: repeat a 2-minute hover without wind', saved: 'Draft saved', saving: 'Saving…', notSaved: 'Draft not saved: browser storage is unavailable',
+    heading: 'Report title', data: 'Data', findings: 'Findings', charts: 'Charts', limits: 'What the log does not show', params: 'Changed parameters', generated: 'Made with UAV Log Lab on {date}. The report contains no coordinates or device serials.', empty: '—', range: 'Analysis range', loading: 'Preparing charts…', noFindings: 'The checks found no problems.', synthetic: 'Synthetic log: data was generated by a program, there was no real flight.', checked: 'Checks passed: {ok}, without data: {no}.',
+  },
+  cmp: {
+    title: 'Before and after', lead: 'Two flights of one craft with one change between them. Open both logs and find out whether it got better.', a: 'Before', b: 'After', pick: 'Choose a log', needTwo: 'Two logs are needed', needTwoText: 'Open now: {n}. Add another file or take a ready pair.', demoPair: 'Open an example pair', swap: 'Swap',
+    align: 'What to compare', alignModes: { air: 'All time in the air', range: 'Selected ranges', manoeuvre: 'Shared manoeuvres' }, alignInfo: 'Manoeuvres match (correlation {r}); comparing {s} s of each.', alignFail: 'Manoeuvres differ (correlation {r}); comparing all time in the air.',
+    verdict: { better: 'It got better', worse: 'It got worse', same: 'No noticeable difference', mixed: 'Some better, some worse', incomparable: 'Cannot be compared' },
+    reasons: { stack: 'Different firmware: ArduPilot and Betaflight compute differently.', craft: 'Craft names differ.', short: 'One log has less than 10 seconds of flight.', throttle: 'Throttle differs noticeably: noise and current depend on it.', sticks: 'Sticks were moved much more in one flight.', voltage: 'Batteries differ or were charged differently.', noMetrics: 'No shared measurements.' },
+    metric: 'Metric', diff: 'Difference', result: 'Result', better: 'better', worse: 'worse', same: 'within spread', metrics: { noise: 'Gyro noise after filters', dNoise: 'D-term noise', vibe: 'Vibration (VIBE)', overshoot: 'Overshoot', rise: 'Rise time', track: 'Tracking error', delay: 'Filter delay', resistance: 'Supply resistance', hoverAmps: 'Hover current', spread: 'Difference between motors', saturated: 'Motor saturation' },
+    params: 'What changed in parameters', one: 'One thing changed: the difference can be tied to it if conditions were equal.', many: '{n} parameters changed at once. It is impossible to tell which one acted: change one at a time next time.', zero: 'Parameters are equal: any difference comes from mechanics or weather.', spectra: 'Spectrum after filters', step: 'Response to a command', powerChart: 'Voltage from the start of the range', tolerance: 'Differences smaller than the usual spread between flights do not count. Spread limits are a heuristic.', working: 'Comparing…',
+  },
+  journal: {
+    title: 'Flight journal', lead: 'Summaries of saved flights for each craft. Logs and coordinates are not stored here.', empty: 'The journal is empty', emptyText: 'Open a log and press "Add to journal" on the overview.', craft: 'Craft', allCrafts: 'All craft', date: 'Date', flight: 'Flight', result: 'Findings', note: 'Note', trends: 'Trends', needMore: 'A trend needs at least two flights.', export: 'Export database', import: 'Import database', imported: 'Imported flights: {f}, profiles: {p}, drafts: {d}.', badImport: 'This is not a UAV Log Lab backup or the file is damaged. Nothing was changed.', c: 'crit.', w: 'warn.', clean: 'no findings', confirmDelete: 'Delete this flight from the journal?',
+    metrics: { noise: 'Gyro noise', vibe: 'VIBE', resistance: 'Pack resistance', minCell: 'Lowest cell', usedMah: 'Used', hoverAmps: 'Hover current', overshoot: 'Overshoot', delay: 'Filter delay' },
+  },
+  crafts: {
+    title: 'Craft', lead: 'Chemistry and cell count change battery conclusions; motor poles change motor speed.', add: 'New craft', duplicate: 'Duplicate', export: 'Export', import: 'Import profile', copyOf: '{name} (copy)', newName: 'New craft', saved: 'Saved', bad: 'This is not a UAV Log Lab craft profile.', confirmDelete: 'Delete the profile "{name}"?',
+    fields: { name: 'Name', stack: 'Firmware', controller: 'Controller', motors: 'Motors', poles: 'Motor magnets', props: 'Props', blades: 'Blades', esc: 'ESC', chemistry: 'Battery chemistry', cells: 'Cells', capacityMah: 'Capacity, mAh', notes: 'Notes' },
+  },
+  learn: {
+    title: 'Learn', lead: 'Normal next to faulty, a glossary, and exercises on synthetic logs.', examples: 'Normal and faulty', glossary: 'Glossary', quiz: 'Find the fault', gps: 'GPS lost on battery', searchTerm: 'Find a term', good: 'Normal', bad: 'Faulty', loading: 'Generating a flight…',
+    ex: {
+      resonance: { title: 'Frame resonance', text: 'On the left only motor noise. On the right there is an extra peak that does not move with motor speed.' },
+      overshoot: { title: 'Bounce-back', text: 'Both craft reach the target, but the right one passes it and comes back.' },
+      sag: { title: 'Battery sag', text: 'Same manoeuvres. On the right pack resistance is almost three times higher: voltage drops with every throttle move.' },
+    },
+    quizText: 'This flight hides one fault. Look at the charts and choose the cause.', next: 'Another flight', start: 'Start', correct: 'Yes, that is it.', wrong: 'No. The real cause: {name}.', score: '{n} of {all} correct', openFull: 'Study this log in full', question: 'What happened?',
+  },
+  gps: {
+    title: 'GPS lost on battery', lead: 'On USB there are satellites, but they vanish as soon as the battery is connected, even without the video transmitter. Below is how to find the cause without guessing.',
+    visible: 'What the log shows', visibleItems: ['The exact moment satellites vanished', 'Voltage and current at that moment', 'Whether they vanish together with a current rise', 'Whether they return when load drops'],
+    hidden: 'What the log cannot show', hiddenItems: ['Voltage at the GPS module itself', 'Supply ripple: logging is far too slow', 'Radio interference at GPS frequencies', 'A poor contact or common ground'],
+    limits: 'So the log can only narrow the causes down. Only a test can establish the cause.', tree: 'Checks, cheapest first', yes: 'Yes', no: 'No', back: 'Back', restart: 'Start over', step: 'Step {n}', result: 'Most likely area', unproven: 'This is a direction, not a proven cause: confirm it by repeating the test both ways.', yourLog: 'In the open log', logSudden: 'Satellites fell from {from} to {to} at {t}. Voltage was {v}, current {a}.', logOk: 'This log has no sudden loss of satellites.', logNone: 'Open a Mark4 log and its data will appear here.',
+    safety: 'Do all checks with props removed. Place the module under open sky and do not move the craft between measurements.',
+    nodes: {
+      window: { q: 'Were there satellites on USB under open sky for at least 2 minutes, and is the craft in the same place after connecting the battery?', how: 'Without this the comparison means nothing: the module may simply have had no sky.' },
+      volt: { q: 'Is the voltage at the module pins on battery the same as on USB (within 0.1 V)?', how: 'Multimeter right on the module supply pins. Compare with the limits in its documentation.' },
+      wiggle: { q: 'Does anything change when you wiggle the module connector or press the ground wire?', how: 'Carefully, with a non-conductive tool. Watch the satellite count, not the LED.' },
+      camera: { q: 'Do satellites return when the camera and its converter are disconnected?', how: 'On battery with video fully off. Switching converters can be noisy close to GPS frequencies.' },
+      distance: { q: 'Do satellites return when the module is moved 20–30 cm away on longer wires?', how: 'Extend the wires temporarily. Keep the module antenna up.' },
+      external: { q: 'Do satellites return when the module is powered from a separate source with common ground?', how: 'For example from a power bank through a regulator at the right voltage. Disconnect the craft\'s positive wire, keep ground.' },
+      scope: { q: 'Does an oscilloscope show ripple over 50 mV on the module supply that is absent on USB?', how: 'Short probe ground, 20 MHz bandwidth. 50 mV is a guide, not a standard: compare with USB.' },
+    },
+    results: {
+      sky: 'First repeat the comparison in equal conditions.', supply: 'Module supply: the BEC sags or is overloaded. Power the module from another output or a separate BEC.', contact: 'Contact or ground. Resolder or replace the connector and route module ground together with its supply.', camera: 'The camera converter. Move it away from GPS, add a supply filter or a shield.', emi: 'Radiated noise from the craft: ESC, power wires or converters. Raise the module on a mast, twist the power wires, try a shield under the module.', ripple: 'Supply ripple. Fit an LC filter or a separate linear regulator for the module.', uart: 'Supply and interference look fine. Check the UART: levels and 3.3 V, whether the port itself changes after connecting the battery, and try the module on another craft.',
+    },
+  },
+  chart: { table: 'Data as a table', noData: 'No data in this range', cursor: 'Cursor', time: 'Time', aria: '{title}. Chart. Arrow keys move the cursor.' },
+  units: { s: 's', min: 'min', Hz: 'Hz', ms: 'ms', 'm/s²': 'm/s²', '°/s': '°/s', V: 'V', A: 'A', mAh: 'mAh', m: 'm', 'mΩ': 'mΩ', 'm/s': 'm/s', rpm: 'rpm', dB: 'dB', mGauss: 'mG' },
+};

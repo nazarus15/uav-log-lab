@@ -1,0 +1,16 @@
+node_modules
+dist
+private-logs/
+.loglab/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+*.bin
+*.bbl
+*.bfl
+*.tlog
+!public/demo/*.bin
+!public/demo/*.bbl
+!tests/fixtures/*.bin
+!tests/fixtures/*.bbl
