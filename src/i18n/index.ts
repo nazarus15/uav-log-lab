@@ -21,6 +21,7 @@ export interface I18n {
   time: (s: number) => string;
   channel: (id: string) => string;
   evidence: (e: Evidence) => string;
+  limit: (e: Evidence) => string;
 }
 
 export function makeI18n(lang: Lang, d: Dict): I18n {
@@ -51,7 +52,9 @@ export function makeI18n(lang: Lang, d: Dict): I18n {
     return /^\d+$/.test(tail) ? `${base} ${Number(tail) + 1}` : `${base} ${tail}`;
   };
   const evidence = (e: Evidence): string => (typeof e.value === 'number' ? val(e.value, e.unit, e.digits) : e.unit ? `${e.value} ${unit(e.unit)}` : e.value);
-  return { lang, d, num, val, unit, time, channel, evidence };
+  /** Допустима область, а не умова тривоги: «норма ≤ 30 м/с²». */
+  const limit = (e: Evidence): string => (e.threshold ? fill(d.finding.limit, { cmp: e.threshold.cmp === '>' ? '≤' : '≥', value: val(e.threshold.value, e.unit, e.threshold.value % 1 ? Math.max(1, e.digits ?? 1) : 0) }) : '');
+  return { lang, d, num, val, unit, time, channel, evidence, limit };
 }
 
 export const I18nContext = createContext<I18n>(makeI18n('uk', uk));

@@ -23,7 +23,7 @@ export interface ReportInput {
 
 /** Увесь звіт: дані й докази заповнені, від людини — лише висновки. */
 export function ReportDoc({ title, fields, meta, report, profile, series, synthetic, date }: ReportInput) {
-  const { d, val, num, time, evidence, channel } = useI18n();
+  const { d, val, time, evidence, limit, channel } = useI18n();
   const { analysis: a, findings } = report;
   const v = verdictOf(findings);
   const fired = findings.filter((f) => f.outcome.status === 'fired');
@@ -67,7 +67,7 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
             <h3>{findingTitle(d, f)}</h3>
             <p className="note">{d.severity[o.severity]} · {d.confidence.label}: {d.confidence[o.confidence]}. {fill((x.why as Record<string, string>)[o.why] ?? '', o.vars)}</p>
             <p>{fill(x.means, o.vars)}</p>
-            <table><tbody>{o.evidence.map((e, i) => <tr key={i}><th scope="row">{labels[e.label] ?? e.label}</th><td>{evidence(e)}</td><td>{e.threshold ? `${e.threshold.cmp} ${num(e.threshold.value, e.threshold.value % 1 ? 2 : 0)}` : ''}</td><td>{e.t0 !== undefined ? time(e.t0) + (e.t1 !== undefined ? `–${time(e.t1)}` : '') : ''}</td></tr>)}</tbody></table>
+            <table><tbody>{o.evidence.map((e, i) => <tr key={i}><th scope="row">{labels[e.label] ?? e.label}</th><td>{evidence(e)}</td><td>{limit(e)}</td><td>{e.t0 !== undefined ? time(e.t0) + (e.t1 !== undefined ? `–${time(e.t1)}` : '') : ''}</td></tr>)}</tbody></table>
             <p><b>{d.overview.first}:</b> {x.checks[0]}</p>
           </div>
         );

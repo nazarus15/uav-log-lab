@@ -119,8 +119,25 @@ describe('тексти', () => {
     expect(RULES.length).toBeGreaterThanOrEqual(30);
     for (const r of RULES) for (const d of [uk, en]) {
       const t = (d.rules as Record<string, { title: string; means: string; checks: string[]; causes: string[] }>)[r.id]!;
+      expect((d.checks as Record<string, string>)[r.id], r.id).toBeTruthy();
+      expect(d.checks[r.id], r.id).not.toMatch(/[{}]/);
+      expect(r.sources.length, `джерело ${r.id}`).toBeGreaterThan(0);
+      for (const x of r.sources) if (x.kind !== 'heuristic') expect(x.url, r.id).toMatch(/^https:\/\//);
       expect(t.title.length && t.means.length && t.checks.length && t.causes.length, r.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('поради з налаштування', () => {
+  const PID = ['pid-oscillation', 'step-overshoot', 'step-sluggish', 'bf-gyro-noise', 'bf-dterm-noise', 'bf-rpm-filter', 'ap-notch-missing'];
+  it('одна зміна з ризиком, критерієм, відкатом і температурою моторів', () => {
+    for (const d of [uk, en]) {
+      const all = d.rules as Record<string, { change?: Record<'what' | 'risk' | 'success' | 'rollback', string> }>;
+      for (const r of PID) expect(all[r]!.change, r).toBeDefined();
+      for (const [id, t] of Object.entries(all)) if (t.change) for (const k of ['what', 'risk', 'success', 'rollback'] as const) expect(t.change[k].length, `${id}.${k}`).toBeGreaterThan(10);
+    }
+    expect(uk.finding.changeNote).toMatch(/одне.*температуру моторів.*зі знятими пропелерами/s);
+    expect(en.finding.changeNote).toMatch(/one.*motor temperature.*props removed/is);
   });
 });
 

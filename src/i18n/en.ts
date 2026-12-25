@@ -1,10 +1,11 @@
 import { glossary } from '../knowledge/en/glossary.ts';
 import { params } from '../knowledge/en/params.ts';
+import { checks } from '../knowledge/en/checks.ts';
 import { rules } from '../knowledge/en/rules.ts';
 import type { Dict } from './index.ts';
 
 export const en: Dict = {
-  rules: rules as Dict['rules'], params, glossary,
+  rules: rules as Dict['rules'], checks, params, glossary,
   app: {
     name: 'UAV Log Lab', skip: 'Skip to content', log: 'Log', compare: 'Compare', journal: 'Journal', crafts: 'Craft', learn: 'Learn',
     theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System', language: 'Language', menu: 'Sections', close: 'Close', cancel: 'Cancel', offline: 'Works offline',
@@ -75,7 +76,7 @@ export const en: Dict = {
   finding: {
     evidence: 'Evidence', causes: 'Possible causes', checks: 'What to check, cheapest first', change: 'Candidate for a single change', changeWhat: 'Change', risk: 'Risk', success: 'Success criterion', rollback: 'Rollback',
     changeNote: 'Change one thing only. After a minute of flight, land and check motor temperature. Do bench checks only with props removed. This site writes nothing to the controller.',
-    sources: 'Where the limit comes from', heuristic: 'Heuristic: a limit from practice, there is no official source', limit: 'limit {cmp} {value}', showAt: 'Show on chart', params: 'Related parameters', why: 'Why this confidence', missing: 'Missing', filterAll: 'All', filterFired: 'Problems', filterOk: 'Normal', filterNodata: 'No data', none: 'Nothing in this group.',
+    sources: 'Where the limit comes from', heuristic: 'Heuristic: a limit from practice, there is no official source', limit: 'normal {cmp} {value}', showAt: 'Show on chart', params: 'Related parameters', why: 'Why this confidence', missing: 'Missing', filterAll: 'All', filterFired: 'Problems', filterOk: 'Normal', filterNodata: 'No data', none: 'Nothing in this group.',
     lead: 'Every conclusion has evidence, a limit and a source. Missing data does not mean "all good".',
   },
   evidence: {

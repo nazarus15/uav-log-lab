@@ -4,7 +4,7 @@ import { QUIZ, CATALOG, type ScenarioId } from '../../synth/catalog.ts';
 import { LogClient } from '../../workers/client.ts';
 import type { Envelope, Meta, Report } from '../../workers/protocol.ts';
 import { valueNear } from '../plot/value.ts';
-import { ruleText, shortTitle } from '../bits.tsx';
+import { ruleText, checkName } from '../bits.tsx';
 import { Plot } from '../plot/Plot.tsx';
 import { dbRange, spectrumLine } from '../plot/spectrumLines.ts';
 import { stepLines } from '../plot/stepLines.ts';
@@ -120,7 +120,7 @@ function Quiz() {
     const others = [...new Set(QUIZ.map((k) => (CATALOG[k] as { answer: string }).answer))].filter((x) => x !== e.answer);
     return shuffle([e.answer, ...shuffle(others).slice(0, 3)]);
   }, [e.answer]);
-  const title = (r: string): string => shortTitle(ruleText(d, r).title);
+  const title = (r: string): string => checkName(d, r);
   const choose = (o: string): void => {
     if (pick) return;
     setPick(o);

@@ -1,9 +1,10 @@
 import { glossary } from '../knowledge/uk/glossary.ts';
 import { params } from '../knowledge/uk/params.ts';
+import { checks } from '../knowledge/uk/checks.ts';
 import { rules } from '../knowledge/uk/rules.ts';
 
 export const uk = {
-  rules, params, glossary,
+  rules, checks, params, glossary,
   app: {
     name: 'UAV Log Lab', skip: 'До вмісту', log: 'Лог', compare: 'Порівняння', journal: 'Журнал', crafts: 'Борти', learn: 'Навчання',
     theme: 'Тема', light: 'Світла', dark: 'Темна', system: 'Як у системі', language: 'Мова', menu: 'Розділи', close: 'Закрити', cancel: 'Скасувати', offline: 'Працює без мережі',
@@ -76,7 +77,7 @@ export const uk = {
   finding: {
     evidence: 'Докази', causes: 'Можливі причини', checks: 'Що перевірити, від найдешевшого', change: 'Кандидат на одну зміну', changeWhat: 'Зміна', risk: 'Ризик', success: 'Критерій успіху', rollback: 'Відкат',
     changeNote: 'Міняй лише щось одне. Після хвилини польоту сядь і перевір температуру моторів. Перевірки на столі — тільки зі знятими пропелерами. Сайт нічого не записує в контролер.',
-    sources: 'Звідки межа', heuristic: 'Евристика: межа з практики, офіційного джерела немає', limit: 'межа {cmp} {value}', showAt: 'Показати на графіку', params: 'Повʼязані параметри', why: 'Чому така впевненість', missing: 'Бракує', filterAll: 'Усі', filterFired: 'Проблеми', filterOk: 'Норма', filterNodata: 'Немає даних', none: 'У цій групі нічого немає.',
+    sources: 'Звідки межа', heuristic: 'Евристика: межа з практики, офіційного джерела немає', limit: 'норма {cmp} {value}', showAt: 'Показати на графіку', params: 'Повʼязані параметри', why: 'Чому така впевненість', missing: 'Бракує', filterAll: 'Усі', filterFired: 'Проблеми', filterOk: 'Норма', filterNodata: 'Немає даних', none: 'У цій групі нічого немає.',
     lead: 'Кожен висновок має доказ, межу та джерело. Відсутність даних — це не «все добре».',
   },
   evidence: {

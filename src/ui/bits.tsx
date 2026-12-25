@@ -31,13 +31,9 @@ export function Trust({ level }: { level: Confidence }) {
 export type RuleKey = keyof Dict['rules'];
 export const ruleText = (d: Dict, id: string): Dict['rules'][RuleKey] => d.rules[id as RuleKey];
 
-/** Заголовок діагнозу. Без спрацювання змінних немає, тому показуємо коротку назву. */
-export function findingTitle(d: Dict, f: Finding): string {
-  const t = ruleText(d, f.rule).title;
-  if (f.outcome.status === 'fired') return fill(t, f.outcome.vars);
-  return shortTitle(t);
-}
-export const shortTitle = (t: string): string => t.replace(/\s*\([^)]*\{[^)]*\)/g, '').split(/:\s*[^:]*\{/)[0]!.replace(/\s+(по|на|до|on|to|by|at|near|близько до|of)?\s*(осі|axis|мотор)?\s*№?\{[^}]*\}.*$/i, '').replace(/^\{[^}]*\}\s*%?\s*/, '').trim();
+/** Проблема має заголовок із числами, а норма чи брак даних — нейтральну назву перевірки. */
+export const findingTitle = (d: Dict, f: Finding): string => (f.outcome.status === 'fired' ? fill(ruleText(d, f.rule).title, f.outcome.vars) : checkName(d, f.rule));
+export const checkName = (d: Dict, rule: string): string => d.checks[rule] ?? rule;
 
 export function eventText(d: Dict, e: FlightEvent): string {
   const x = d.events as Record<string, string>;
@@ -52,13 +48,13 @@ export function eventText(d: Dict, e: FlightEvent): string {
 export const TAB_OF: Record<View, string> = { overview: 'overview', timeline: 'timeline', vibration: 'vibration', pid: 'pid', power: 'power', nav: 'nav', params: 'params' };
 
 export function EvidenceRow({ e, onShow }: { e: Evidence; onShow?: () => void }) {
-  const { d, num, unit, evidence, time } = useI18n();
+  const { d, limit, evidence, time } = useI18n();
   const labels = d.evidence as Record<string, string>;
   return (
     <tr>
       <th scope="row">{labels[e.label] ?? e.label}</th>
       <td className="value">{evidence(e)}</td>
-      <td>{e.threshold ? fill(d.finding.limit, { cmp: e.threshold.cmp === '>' ? '≤' : '≥', value: `${num(e.threshold.value, e.threshold.value % 1 ? Math.max(1, e.digits ?? 1) : 0)}${e.unit ? ` ${unit(e.unit)}` : ''}` }) : ''}</td>
+      <td>{limit(e)}</td>
       <td>{e.t0 !== undefined ? (e.t1 !== undefined ? `${time(e.t0)}–${time(e.t1)}` : time(e.t0)) : ''}</td>
       <td>{onShow ? <button type="button" className="link" onClick={onShow}>{d.finding.showAt}</button> : null}</td>
     </tr>

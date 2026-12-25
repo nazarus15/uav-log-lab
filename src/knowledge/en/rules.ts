@@ -145,6 +145,7 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     why: { telemetry: 'dshot_bidir is off, so the controller receives no motor speed.', harmonics: 'Speed is available, but the filter harmonics count is zero.' },
     causes: ['Bidirectional DShot is not enabled', 'ESC firmware does not support it: stock BLHeli_S sends no eRPM', 'It was turned off on purpose'],
     checks: ['Read the ESC firmware version in its configurator', 'For BLHeli_S, find out whether Bluejay fits your ESCs', 'With props removed, check for zero RPM errors on the Motors tab'],
+    change: { what: 'If the ESC firmware supports bidirectional DShot, enable it and leave other filters as they are', risk: 'Without ESC support or with a wrong pole count the filter works at the wrong frequency', success: 'The Motors tab shows RPM without errors, and the motor peak after the filter is lower in a new log', rollback: 'Disable bidirectional DShot on the Motors tab' },
   },
   'bf-disarm': {
     title: 'The craft disarmed without a pilot command',
