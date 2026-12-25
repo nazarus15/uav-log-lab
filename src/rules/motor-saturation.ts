@@ -2,7 +2,7 @@ import { channelGroup, longest, spans, within } from '../model/series.ts';
 import { heuristic, nodata, ok, type Rule } from './types.ts';
 
 export const rule: Rule = {
-  id: 'motor-saturation', stacks: ['ardupilot', 'betaflight'], group: 'control', params: ['MOT_SPIN_MAX', 'MOT_THST_HOVER', 'tpa_rate'],
+  id: 'motor-saturation', stacks: ['ardupilot', 'betaflight'], group: 'control', multirotor: true, params: ['MOT_SPIN_MAX', 'MOT_THST_HOVER', 'tpa_rate'],
   sources: [heuristic],
   run: ({ m, a }) => {
     if (!a.motors) return nodata('motors');

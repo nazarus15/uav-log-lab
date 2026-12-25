@@ -90,6 +90,7 @@ export const en: Dict = {
     ekf_vel: 'Velocity variance', ekf_pos: 'Position variance', ekf_hgt: 'Height variance', ekf_mag: 'Compass variance',
   },
   missing: {
+    multirotor: 'a multirotor: the rule does not apply to planes',
     altitude: 'height or throttle', attitude: 'desired and actual angle (ATT) in flight', battery: 'battery voltage', cells: 'cell count', cpu: 'processor load (PM)', current: 'current', disarmEvent: 'disarm event', dterm: 'D term',
     ekf: 'EKF data (XKF4)', ekfCores: 'two EKF cores', events: 'firmware events', fastGyro: 'fast gyro', fastLog: 'logging rate of at least 1 kHz', gps: 'GPS data', gyro: 'gyro', levelFlight: 'at least a few seconds of level flight',
     loadChange: 'a clear change of load in flight', logStats: 'log loss counter', mag: 'compass', motors: 'motor outputs', params: 'parameters', profile: 'craft profile', rates: 'commanded and actual rotation rate', rpm: 'motor speed', rssi: 'RSSI or LQ',

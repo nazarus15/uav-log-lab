@@ -9,6 +9,7 @@ export const rule: Rule = {
     const n = ch(m, 'pos.n', a.range);
     const e = ch(m, 'pos.e', a.range);
     if (!n || !e || n.v.length < 10) return nodata('gps');
+    if (!n.v.some(Number.isFinite)) return nodata('gps');
     const speed = ch(m, 'gps.speed', a.range);
     const vmax = speed ? stats(speed.v).max : 25;
     let best = 0, at = 0;

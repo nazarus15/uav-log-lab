@@ -68,7 +68,7 @@ export const rules: Record<keyof typeof uk, RuleText> = {
   'ap-board-voltage': {
     title: 'Controller supply is unstable',
     means: 'Controller voltage moves more than the usual 0.15 V. Sensor faults or an in-air reboot may follow.',
-    why: { direct: 'The controller measures Vcc itself.' },
+    why: { direct: 'The controller measures Vcc itself.', ripple: 'Vcc jumps on every sample instead of sagging under load. This is ripple or a measurement error: check at the board with a multimeter.' },
     causes: ['Overloaded or weak BEC or power module', 'Servos or video transmitter share the same rail', 'Poor power connector contact'],
     checks: ['Check the power connector and soldering', 'Disconnect extra consumers and repeat on the bench', 'Measure ripple under load with an oscilloscope', 'Use a separate BEC for video and servos'],
   },

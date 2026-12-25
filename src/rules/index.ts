@@ -1,4 +1,4 @@
-import type { Ctx, Finding, Rule } from './types.ts';
+import { nodata, type Ctx, type Finding, type Rule } from './types.ts';
 import { rule as apVibration } from './ap-vibration.ts';
 import { rule as apClipping } from './ap-clipping.ts';
 import { rule as apVibeFailsafe } from './ap-vibe-failsafe.ts';
@@ -89,7 +89,7 @@ const RANK = { critical: 0, warning: 1, notice: 2 } as const;
 const SURE = { high: 0, medium: 1, low: 2 } as const;
 
 export function runRules(c: Ctx): Finding[] {
-  const list = RULES.filter((r) => r.stacks.includes(c.m.stack)).map((r): Finding => ({ rule: r.id, group: r.group, outcome: r.run(c) }));
+  const list = RULES.filter((r) => r.stacks.includes(c.m.stack)).map((r): Finding => ({ rule: r.id, group: r.group, outcome: r.multirotor && c.m.vehicle !== 'copter' ? nodata('multirotor') : r.run(c) }));
   const weight = (f: Finding): number => (f.outcome.status === 'fired' ? RANK[f.outcome.severity] * 3 + SURE[f.outcome.confidence] : f.outcome.status === 'nodata' ? 20 : 30);
   return list.sort((a, b) => weight(a) - weight(b));
 }

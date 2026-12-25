@@ -3,7 +3,7 @@ import { heuristic, nodata, ok, type Rule } from './types.ts';
 
 /** Команда мотору велика, а оберти впали відносно решти моторів. */
 export const rule: Rule = {
-  id: 'esc-desync', stacks: ['ardupilot', 'betaflight'], group: 'power',
+  id: 'esc-desync', stacks: ['ardupilot', 'betaflight'], group: 'power', multirotor: true,
   sources: [heuristic],
   run: ({ m, a }) => {
     const rpm = channelGroup(m, 'rpm', a.range);

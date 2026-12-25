@@ -133,7 +133,7 @@ export function modelFromBetaflight(s: BbSession, fileName: string): FlightModel
   const lost = s.integrity.droppedIterations;
   return {
     stack: 'betaflight', fileName, sessionIndex: s.index, firmware: revision.replace(/\s*\([0-9a-f]{7,}\)/, ''), version,
-    board: h.get('Board information') ?? '', craft: h.get('Craft name') ?? '', frame: motorCount ? `${motorCount} motors` : '',
+    board: h.get('Board information') ?? '', craft: h.get('Craft name') ?? '', vehicle: 'copter', frame: motorCount ? `${motorCount} motors` : '',
     duration, armed: duration > 0 ? [{ t0: 0, t1: duration }] : [], modes, events, channels, highRate: [], params,
     integrity: { bytes: s.integrity.bytes, records: kept + f.S + f.G + f.H + f.E, corrupt: s.integrity.corruptFrames, lossFraction: kept ? lost / (kept + lost) : null, truncated: !s.integrity.cleanEnd, cleanEnd: s.integrity.cleanEnd },
     motorCount, poles, cells: guessCells(channels.get('vbat'), num('vbatcellvoltage', 2)), hasPosition: channels.has('pos.e'),
@@ -151,10 +151,12 @@ export function guessCells(vbat: Channel | undefined, maxCellRaw: number | null)
 }
 
 /** Координати одразу перетворюються на метри від старту: абсолютні широта й довгота далі не йдуть. */
-export function localPosition(channels: Map<string, Channel>, lat: ArrayLike<number> | undefined, lon: ArrayLike<number> | undefined, t: Float64Array, k: number): void {
+export function localPosition(channels: Map<string, Channel>, lat: ArrayLike<number> | undefined, lon: ArrayLike<number> | undefined, t: Float64Array, k: number, fix?: ArrayLike<number>): void {
   if (!lat || !lon || lat.length < 2) return;
+  // До тривимірного фіксу приймач пише нулі або випадкову точку
+  const none = (i: number): boolean => (lat[i] === 0 && lon[i] === 0) || (fix !== undefined && fix[i]! < 3);
   let i0 = 0;
-  while (i0 < lat.length && lat[i0] === 0 && lon[i0] === 0) i0++;
+  while (i0 < lat.length && none(i0)) i0++;
   if (i0 >= lat.length) return;
   const la = lat[i0]! * k;
   const lo = lon[i0]! * k;
@@ -163,9 +165,9 @@ export function localPosition(channels: Map<string, Channel>, lat: ArrayLike<num
   const m = 111320;
   const c = Math.cos((la * Math.PI) / 180);
   for (let i = 0; i < n.length; i++) {
-    const none = lat[i] === 0 && lon[i] === 0;
-    n[i] = none ? NaN : (lat[i]! * k - la) * m;
-    e[i] = none ? NaN : (lon[i]! * k - lo) * m * c;
+    const skip = none(i);
+    n[i] = skip ? NaN : (lat[i]! * k - la) * m;
+    e[i] = skip ? NaN : (lon[i]! * k - lo) * m * c;
   }
   channels.set('pos.n', { id: 'pos.n', unit: 'm', t, v: n, source: 'GPS' });
   channels.set('pos.e', { id: 'pos.e', unit: 'm', t, v: e, source: 'GPS' });

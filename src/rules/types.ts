@@ -36,6 +36,8 @@ export interface Rule {
   id: string;
   stacks: Stack[];
   group: Group;
+  /** Правило має зміст лише для мультикоптера. */
+  multirotor?: true;
   sources: Source[];
   /** Параметри, повʼязані з діагнозом. */
   params?: string[];

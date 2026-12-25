@@ -2,7 +2,7 @@ import { errorEvents } from './util.ts';
 import { apCode, ok, type Rule } from './types.ts';
 
 export const rule: Rule = {
-  id: 'ap-thrust-loss', stacks: ['ardupilot'], group: 'control',
+  id: 'ap-thrust-loss', stacks: ['ardupilot'], group: 'control', multirotor: true,
   sources: [apCode('ArduCopter/crash_check.cpp')],
   run: (c) => {
     const e = errorEvents(c, 25);

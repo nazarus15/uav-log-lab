@@ -67,6 +67,8 @@ export interface FlightModel {
   board: string;
   craft: string;
   frame: string;
+  /** Літак і ровер мають інші режими, а «мотори» в них можуть бути сервоприводами. */
+  vehicle: 'copter' | 'plane' | 'other';
   duration: number;
   /** Відрізки, коли борт озброєно. */
   armed: { t0: number; t1: number }[];

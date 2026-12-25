@@ -10,7 +10,17 @@ const COPTER_MODES: Record<number, string> = {
 };
 const DEG = 180 / Math.PI;
 
+/** Mode::Number з ArduPlane/mode.h. */
+const PLANE_MODES: Record<number, string> = {
+  0: 'MANUAL', 1: 'CIRCLE', 2: 'STABILIZE', 3: 'TRAINING', 4: 'ACRO', 5: 'FBWA', 6: 'FBWB', 7: 'CRUISE', 8: 'AUTOTUNE', 10: 'AUTO', 11: 'RTL', 12: 'LOITER',
+  13: 'TAKEOFF', 14: 'AVOID_ADSB', 15: 'GUIDED', 16: 'INITIALISING', 17: 'QSTABILIZE', 18: 'QHOVER', 19: 'QLOITER', 20: 'QLAND', 21: 'QRTL', 22: 'QAUTOTUNE',
+  23: 'QACRO', 24: 'THERMAL', 25: 'LOITER_ALT_QLAND', 26: 'AUTOLAND',
+};
+
 export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightModel {
+  const msgs = texts(log);
+  const fw = msgs.find((x) => /^(Ardu|APM|Blimp)/.test(x)) ?? log.text('VER', 'FWS', 0) ?? '';
+  const vehicle = /plane/i.test(fw) ? 'plane' : /copter/i.test(fw) || !fw ? 'copter' : 'other';
   // Початок відліку — перше повідомлення з часом серед швидких потоків.
   let first = Infinity;
   let last = 0;
@@ -100,7 +110,7 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
     put('gps.fix', '', 'GPS', 'Status', 1, rows, String(i));
     put('gps.speed', 'm/s', 'GPS', 'Spd', 1, rows, String(i));
     const c = channels.get('gps.sats');
-    if (c) localPosition(channels, log.column('GPS', 'Lat', rows), log.column('GPS', 'Lng', rows), c.t, 1);
+    if (c) localPosition(channels, log.column('GPS', 'Lat', rows), log.column('GPS', 'Lng', rows), c.t, 1, channels.get('gps.fix')?.v);
   });
   inst('XKF4', 'C', (i, rows) => {
     if (i !== 0) return;
@@ -158,10 +168,10 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
   const each = (msg: string, fn: (t: number, i: number) => void): void => {
     for (let i = 0; i < log.count(msg); i++) fn((log.num(msg, 'TimeUS', i) - t0) / 1e6, i);
   };
-  const copter = !/plane|rover|sub|tracker/i.test(texts(log)[0] ?? '');
+  const names = vehicle === 'copter' ? COPTER_MODES : vehicle === 'plane' ? PLANE_MODES : {};
   each('MODE', (t, i) => {
     const n = log.num('MODE', 'ModeNum', i);
-    const name = (copter ? COPTER_MODES[n] : undefined) ?? `MODE ${n}`;
+    const name = names[n] ?? `MODE ${n}`;
     const prev = modes[modes.length - 1];
     if (prev) prev.t1 = t;
     modes.push({ t0: Math.max(0, t), t1: duration, name });
@@ -196,11 +206,9 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
   each('MSG', (t, i) => events.push({ t: Math.max(0, t), kind: 'message', code: 'msg', text: log.text('MSG', 'Message', i) }));
   events.sort((a, b) => a.t - b.t);
 
-  const msgs = texts(log);
-  const fw = msgs.find((x) => /^(Ardu|APM|Blimp)/.test(x)) ?? log.text('VER', 'FWS', 0) ?? '';
   const known = log.integrity;
   return {
-    stack: 'ardupilot', fileName, sessionIndex: 0, firmware: fw.replace(/\s*\([0-9a-f]{7,}\)/, ''), version: parseVersion(fw), board: boardName(msgs), craft: '', frame,
+    stack: 'ardupilot', fileName, sessionIndex: 0, firmware: fw.replace(/\s*\([0-9a-f]{7,}\)/, ''), version: parseVersion(fw), board: boardName(msgs), craft: '', frame, vehicle,
     duration, armed, modes, events, channels, highRate: highRate(log, t0, pnum), params,
     integrity: { bytes: known.size, records: known.messages, corrupt: known.resyncs, lossFraction: dropFraction(log, channels.get('logDrops')), truncated: known.truncated || openEnd, cleanEnd: !openEnd },
     motorCount, poles: pnum('SERVO_BLH_POLES'), cells: guessCells(channels.get('vbat'), null), hasPosition: channels.has('pos.e'),

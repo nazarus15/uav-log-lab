@@ -1,7 +1,7 @@
 import { heuristic, nodata, ok, type Rule } from './types.ts';
 
 export const rule: Rule = {
-  id: 'motor-imbalance', stacks: ['ardupilot', 'betaflight'], group: 'power',
+  id: 'motor-imbalance', stacks: ['ardupilot', 'betaflight'], group: 'power', multirotor: true,
   sources: [heuristic],
   run: ({ a }) => {
     const r = a.motors;

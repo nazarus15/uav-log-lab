@@ -1,7 +1,7 @@
 import { heuristic, nodata, ok, type Rule } from './types.ts';
 
 export const rule: Rule = {
-  id: 'hover-throttle', stacks: ['ardupilot', 'betaflight'], group: 'power', params: ['MOT_THST_HOVER', 'MOT_THST_EXPO'],
+  id: 'hover-throttle', stacks: ['ardupilot', 'betaflight'], group: 'power', multirotor: true, params: ['MOT_THST_HOVER', 'MOT_THST_EXPO'],
   sources: [heuristic],
   run: ({ a }) => {
     if (a.hoverThrottle === null) return nodata('throttle');
