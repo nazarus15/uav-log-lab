@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { localPosition } from '../src/model/fromBetaflight.ts';
 import type { Channel } from '../src/model/types.ts';
+import { parseParamText } from '../src/model/paramFile.ts';
+import { withoutIds } from '../src/model/private.ts';
 import { beyond } from '../src/rules/types.ts';
 import { ap, bf, outcomes } from './helpers.ts';
 
@@ -23,6 +25,14 @@ describe('хибні тривоги зі справжніх логів', () => {
     const m = ap();
     expect(m.armed).toHaveLength(1);
     expect(m.events.filter((e) => e.kind === 'arm')).toHaveLength(1);
+  });
+  it('серійний номер плати й координати не доходять до моделі', () => {
+    const m = ap({ params: { AHRS_ORIGIN_LAT: 12.34567, BRD_SERIAL_NUM: 77, SIM_OPOS_LNG: 1.5 } });
+    expect(JSON.stringify([m.events, m.board, [...m.params]])).not.toMatch(/0BADC0DE|ORIGIN_LAT|SERIAL_NUM|OPOS/);
+    expect(m.board).toBe('SpeedyBeeF405v4');
+    expect(withoutIds('Home set 12.3456789, -101.1234567')).toBe('Home set …, …');
+    expect(withoutIds('EKF3 IMU0 forced reset, 2.35 m/s')).toBe('EKF3 IMU0 forced reset, 2.35 m/s');
+    expect([...parseParamText('BRD_SERIAL_NUM,5\nATC_RAT_RLL_P,0.1')!.values.keys()]).toEqual(['ATC_RAT_RLL_P']);
   });
   it('шумне, але рівне живлення плати не критичне', () => {
     const m = ap();

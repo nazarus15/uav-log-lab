@@ -1,3 +1,4 @@
+import { isPrivateParam } from './private.ts';
 import type { ParamValue, Stack } from './types.ts';
 
 export interface ParamFile {
@@ -37,7 +38,7 @@ export function parseParamText(text: string): ParamFile | null {
     // Активний профіль: останній `profile N` у файлі повертає вибраний; беремо перше значення кожної назви
     for (const l of lines) {
       const m = /^set\s+([a-z0-9_]+)\s*=\s*(.*)$/i.exec(l);
-      if (!m || values.has(m[1]!.toLowerCase())) continue;
+      if (!m || isPrivateParam(m[1]!) || values.has(m[1]!.toLowerCase())) continue;
       const raw = m[2]!.trim();
       const n = raw === '' ? NaN : Number(raw);
       values.set(m[1]!.toLowerCase(), { value: Number.isFinite(n) ? n : (ON_OFF[raw] ?? raw) });
@@ -49,7 +50,7 @@ export function parseParamText(text: string): ParamFile | null {
     const parts = l.split(/[\s,=]+/);
     // QGC: vehicle component name value type
     const [name, value] = parts.length >= 5 && /^\d+$/.test(parts[0]!) && /^\d+$/.test(parts[1]!) ? [parts[2]!, parts[3]!] : [parts[0]!, parts[1]];
-    if (/^[A-Z][A-Z0-9_]{1,15}$/.test(name) && value !== undefined && Number.isFinite(Number(value))) values.set(name, { value: Number(value) });
+    if (/^[A-Z][A-Z0-9_]{1,15}$/.test(name) && !isPrivateParam(name) && value !== undefined && Number.isFinite(Number(value))) values.set(name, { value: Number(value) });
   }
   return values.size ? { stack: 'ardupilot', values } : null;
 }

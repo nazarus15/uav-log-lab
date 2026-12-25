@@ -1,3 +1,4 @@
+import { isPrivateParam, withoutIds } from './private.ts';
 import type { DataFlashLog } from '../parsers/ardupilot/dataflash.ts';
 import { guessCells, localPosition, parseVersion } from './fromBetaflight.ts';
 import type { Burst, Channel, FlightEvent, FlightModel, HighRate, ModeSpan, ParamValue } from './types.ts';
@@ -205,7 +206,7 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
     const fs = [5, 6, 7, 8, 9, 17, 23, 29, 31].includes(sub);
     events.push({ t, kind: code === 0 ? 'info' : fs ? 'failsafe' : 'error', code: `ap.err.${sub}.${code}` });
   });
-  each('MSG', (t, i) => events.push({ t: Math.max(0, t), kind: 'message', code: 'msg', text: log.text('MSG', 'Message', i) }));
+  each('MSG', (t, i) => events.push({ t: Math.max(0, t), kind: 'message', code: 'msg', text: withoutIds(log.text('MSG', 'Message', i)) }));
   events.sort((a, b) => a.t - b.t);
 
   const known = log.integrity;
@@ -235,6 +236,7 @@ function readParams(log: DataFlashLog): Map<string, ParamValue> {
   const withDefault = log.has('PARM', 'Default');
   for (let i = 0; i < log.count('PARM'); i++) {
     const name = log.text('PARM', 'Name', i);
+    if (isPrivateParam(name)) continue;
     const def = withDefault ? log.num('PARM', 'Default', i) : NaN;
     const prev = out.get(name);
     // Зміна параметра в польоті пишеться без типового значення, тож зберігаємо відоме раніше.

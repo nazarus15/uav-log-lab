@@ -104,7 +104,7 @@ export function makeArduPilot(partial: Partial<ApScenario> = {}): SynthLog<ApSce
   };
   w.write('VER', us(-4), 3, 1013, 4, 6, 3, 255, 0, 'ArduCopter V4.6.3 (synthetic)', 1032, 0, 0);
   w.write('MSG', us(-4), 'ArduCopter V4.6.3 (synthetic)');
-  w.write('MSG', us(-4), 'SpeedyBeeF405v4');
+  w.write('MSG', us(-4), 'SpeedyBeeF405v4 0BADC0DE 0BADC0DE 0BADC0DE');
   w.write('MSG', us(-4), 'Frame: QUAD/X');
   for (const [k, [v, d]] of Object.entries(base)) w.write('PARM', us(-3.9), k, s.params[k] ?? v, d);
   for (const [k, v] of Object.entries(s.params)) if (!(k in base)) w.write('PARM', us(-3.9), k, v, NaN);
