@@ -52,6 +52,7 @@ export function valueAt(c: Channel, t: number): number {
 
 /** Перенести канал на іншу сітку часу одним проходом. */
 export function resample(c: Channel, grid: Float64Array): Float32Array {
+  if (c.t === grid) return c.v;
   const out = new Float32Array(grid.length);
   const n = c.t.length;
   if (n === 0) return out.fill(NaN);
@@ -68,6 +69,14 @@ export function resample(c: Channel, grid: Float64Array): Float32Array {
     }
   }
   return out;
+}
+
+/** Кожен k-й відлік, щоб частота не перевищувала `hz`: для подій, довших за десятки мілісекунд, цього досить. */
+export function thinned(c: Channel, hz: number): Channel {
+  const k = Math.floor(sampleRate(c) / hz);
+  if (k < 2) return c;
+  const n = Math.floor(c.t.length / k);
+  return { ...c, t: Float64Array.from({ length: n }, (_, i) => c.t[i * k]!), v: Float32Array.from({ length: n }, (_, i) => c.v[i * k]!) };
 }
 
 export interface Stats {

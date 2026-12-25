@@ -90,6 +90,14 @@ describe('step response', () => {
     expect(r.step.riseMs).toBeLessThan(30);
     expect(r.step.overshoot).toBeLessThan(0.12);
   });
+  it('довгий лог: проріджені вікна дають той самий відгук', () => {
+    const rate = 500, x = sticks(500 * 900, rate), y = second(x, rate, 50, 0.5);
+    const long = stepResponse(x, y, rate, 60), short = stepResponse(x.subarray(0, 500 * 60), y.subarray(0, 500 * 60), rate, 60);
+    expect(long.ok && short.ok).toBe(true);
+    if (!long.ok || !short.ok) return;
+    expect(long.step.windows).toBeLessThanOrEqual(601);
+    expect(Math.abs(long.step.overshoot - short.step.overshoot)).toBeLessThan(0.03);
+  });
   it('без руху стіків кривої немає, а є причина', () => {
     const r = stepResponse(noise(20000, 1), noise(20000, 1, 3), 1000, 50);
     expect(r).toMatchObject({ ok: false, reason: 'calm' });

@@ -40,7 +40,9 @@ export function welch(x: ArrayLike<number>, rate: number, size: number): Psd {
   const w = hann(n);
   const sum = new Float64Array(n / 2 + 1);
   let windows = 0;
-  for (let at = 0; at + n <= x.length; at += n / 2) {
+  // 700 вікон дають розкид оцінки близько 4 %; на довгому лозі решта вікон лише забирає час
+  const hop = Math.max(n / 2, Math.floor((x.length - n) / 700));
+  for (let at = 0; at + n <= x.length; at += hop) {
     const p = windowPsd(x, at, n, rate, w);
     for (let k = 0; k < p.length; k++) sum[k]! += p[k]!;
     windows++;
@@ -71,14 +73,20 @@ export const db = (x: number): number => 10 * Math.log10(Math.max(1e-12, x));
 /** Плавна «підлога» спектра: медіана в логарифмічному вікні ±1/3 октави. */
 export function baseline(pdb: ArrayLike<number>, df: number, fmin: number): Float64Array {
   const out = new Float64Array(pdb.length);
-  for (let k = 0; k < pdb.length; k++) {
+  const n = pdb.length;
+  // Підлога плавна: рахуємо у вузлах із кроком 1/6 вікна й зʼєднуємо прямими
+  let from = 0;
+  for (let k = 0, next = 0; k < n; k = next) {
     const f = Math.max(fmin, k * df);
     const half = Math.max(5, Math.round((f * 0.26) / df));
     const pick: number[] = [];
     const step = Math.max(1, Math.floor(half / 12));
-    for (let j = Math.max(1, k - half); j <= Math.min(pdb.length - 1, k + half); j += step) pick.push(pdb[j]!);
+    for (let j = Math.max(1, k - half); j <= Math.min(n - 1, k + half); j += step) pick.push(pdb[j]!);
     pick.sort((a, b) => a - b);
     out[k] = pick[pick.length >> 1] ?? -120;
+    for (let j = from + 1; j < k; j++) out[j] = out[from]! + ((out[k]! - out[from]!) * (j - from)) / (k - from);
+    from = k;
+    next = k === n - 1 ? n : Math.min(n - 1, k + Math.max(1, Math.floor(half / 6)));
   }
   return out;
 }

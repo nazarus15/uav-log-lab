@@ -33,17 +33,26 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
   const w = hann(size);
   const half = size / 2;
   const acc = [0, 1].map(() => ({ xx: new Float64Array(half + 1), yy: new Float64Array(half + 1), xr: new Float64Array(half + 1), xi: new Float64Array(half + 1), n: 0 }));
-  let windows = 0;
+  // Спершу шукаємо вікна з рухом стіків. Понад 600 вікон точності не додають, тож беремо їх рівномірно за політ.
+  const active: number[] = [];
   for (let at = 0; at + size <= n; at += size / 4) {
-    let lo = Infinity, hi = -Infinity, mx = 0, my = 0;
+    let lo = Infinity, hi = -Infinity;
     for (let i = at; i < at + size; i++) {
       const x = input[i]!;
       if (x < lo) lo = x;
       if (x > hi) hi = x;
-      mx += x;
+    }
+    if (hi - lo >= minInput) active.push(at);
+  }
+  const keep = Math.max(1, active.length / 600);
+  let windows = 0;
+  for (let q = 0; q < active.length; q += keep) {
+    const at = active[Math.floor(q)]!;
+    let mx = 0, my = 0;
+    for (let i = at; i < at + size; i++) {
+      mx += input[i]!;
       my += output[i]!;
     }
-    if (hi - lo < minInput) continue;
     mx /= size;
     my /= size;
     // Два дійсні сигнали за одне комплексне ШПФ

@@ -1,4 +1,4 @@
-import { channelGroup, longest, resample, spans, within, type Range } from '../model/series.ts';
+import { channelGroup, longest, resample, spans, thinned, within, type Range } from '../model/series.ts';
 import { heuristic, nodata, ok, type Rule } from './types.ts';
 
 /** Команда мотору велика, а оберти впали відносно решти моторів. */
@@ -9,7 +9,7 @@ export const rule: Rule = {
     const rpm = channelGroup(m, 'rpm', a.range);
     const cmd = channelGroup(m, 'motor', a.range);
     if (rpm.length < 3 || cmd.length < rpm.length || !a.air.length) return nodata('rpm');
-    const x = within(rpm[0]!, a.air);
+    const x = thinned(within(rpm[0]!, a.air), 500);
     const all = rpm.map((c) => resample(c, x.t));
     let hit: { k: number; at: Range } | null = null;
     all.forEach((v, k) => {
