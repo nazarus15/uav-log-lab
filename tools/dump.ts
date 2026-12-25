@@ -21,7 +21,12 @@ const save = (table: string, column: string, v: ArrayLike<number>): void => {
 };
 if (detect(buffer) === 'dataflash') {
   const log = new DataFlashLog(buffer);
-  for (const [name, f] of log.formats) if (log.count(name)) [...f.format].forEach((t, i) => { if (!'nNZa'.includes(t)) save(name, f.columns[i]!, log.column(name, f.columns[i]!)); });
+  for (const [name, f] of log.formats) if (log.count(name)) [...f.format].forEach((t, i) => { if ('nNZa'.includes(t)) return;
+    const v = log.column(name, f.columns[i]!);
+    // Старий TimeMS парсер віддає як TimeUS: для звірки повертаємо назву й одиницю з файлу
+    if (f.ms && i === 0) save(name, 'TimeMS', v.map((x) => x / 1000));
+    else save(name, f.columns[i]!, v);
+  });
   writeFileSync(`${out}/index.json`, JSON.stringify({ kind: 'dataflash', integrity: log.integrity, counts: Object.fromEntries([...log.formats.keys()].map((k) => [k, log.count(k)])), index }));
 } else {
   const sessions = listSessions(buffer).map((s) => {

@@ -11,7 +11,8 @@
 | mdimitri/bbx-analyzer, 7 логів | Betaflight 2025.12.0-RC4 | 73 320 648 | 0 |
 | Plasmatree/PID-Analyzer | Betaflight 3.1.5 | 4 629 510 | 0 |
 | blackbox-log/blackbox-log, пошкоджений | Betaflight 4.2.11 | 70 | 0 |
-| uladziislau/ardupilot-dataflash-log-parser, 5 логів | ArduCopter 3.6.8 | 7 278 934 | 0 |
+| uladziislau/ardupilot-dataflash-log-parser, 4 логи | ArduCopter 3.6.8 | 3 360 665 | 0 |
+| той самий, старий формат із `TimeMS` | ArduPlane, до 2015 р. | 3 918 269 | 0 |
 | pryamcem/go-dataflash | ArduPlane 4.6.2 | 1 460 379 | 0 |
 | CollinCraig/binlog-rs, 2 логи | ArduCopter 4.7.2, 4.8.0-dev | 341 628 | 0 |
 

@@ -76,6 +76,19 @@ describe('чого немає в лозі', () => {
   });
 });
 
+describe('спектр і частота Найквіста', () => {
+  it('жодна точка спектра, пік чи джерело шуму не вище за половину частоти запису', () => {
+    for (const m of [bf(), bf({ logDiv: 8 }), ap(), ap({ batch: false })]) {
+      const a = analyze(m, null, null);
+      for (const s of a.spectra) {
+        for (const p of [s.pre, s.post]) if (p) expect((p.p.length - 1) * p.df).toBeLessThanOrEqual(s.rate / 2 + 1e-6);
+        for (const x of s.noise?.sources ?? []) expect(x.hz).toBeLessThanOrEqual(s.rate / 2);
+        if (s.heat) for (const row of s.heat.rows) if (row) expect((row.length - 1) * s.heat.df).toBeLessThanOrEqual(s.rate / 2 + 1e-6);
+      }
+    }
+  });
+});
+
 describe('графіки', () => {
   const c = (n: number): Channel => ({ id: 'x', unit: '', t: Float64Array.from({ length: n }, (_, i) => i / 1000), v: Float32Array.from({ length: n }, (_, i) => (i === 777_777 % n ? 99 : Math.sin(i / 50))) }) as Channel;
   it('викид в один відлік видно на огляді мільйона точок', () => {
