@@ -24,7 +24,7 @@ export interface BfScenario {
   desync: { motor: number; at: number } | null;
   failsafe: { at: number; seconds: number } | null;
   /** Момент, коли супутники зникають, і рівень газу не має значення. */
-  gps: { sats: number; dropAt: number | null } | null;
+  gps: { sats: number; dropAt: number | null; dropAmps?: number } | null;
   rssiFloor: number;
   oscillation: { hz: number; amp: number } | null;
   pid: { roll: [number, number, number]; pitch: [number, number, number]; yaw: [number, number, number] };
@@ -134,6 +134,7 @@ export function makeBetaflight(partial: Partial<BfScenario> = {}): SynthLog<BfSc
   const amps = new Pt1(12, dt);
   let ampsNow = 0.4;
   let alt = 0;
+  let gpsBack = 0;
   let lat = HOME[0]!, lon = HOME[1]!, gpsNext = 0.3, sats = s.gps?.sats ?? 0;
   const rows = Math.floor(s.seconds * rate);
   const t0 = 12_000_000;
@@ -256,6 +257,11 @@ export function makeBetaflight(partial: Partial<BfScenario> = {}): SynthLog<BfSc
     if (s.gps && t >= gpsNext) {
       gpsNext += 0.1;
       if (s.gps.dropAt !== null && t >= s.gps.dropAt) sats = 0;
+      // Модуль гасне на піку струму, а після повернення живлення стартує «гарячим» за 3,5 с
+      if (s.gps.dropAmps !== undefined) {
+        if (ampsNow > s.gps.dropAmps) gpsBack = t + 3.5;
+        sats = t < gpsBack ? 0 : s.gps.sats;
+      }
       const speed = air ? 4 + 5 * Math.abs(Math.sin(t / 5)) : 0;
       if (sats > 0) {
         lat += Math.round(speed * 0.1 * 90 * Math.cos(t / 9));

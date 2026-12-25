@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localPosition } from '../src/model/fromBetaflight.ts';
 import type { Channel } from '../src/model/types.ts';
-import { ap, outcomes } from './helpers.ts';
+import { ap, bf, outcomes } from './helpers.ts';
 
 /** Випадки, знайдені на справжніх логах: кожен колись давав хибний висновок. */
 describe('хибні тривоги зі справжніх логів', () => {
@@ -23,6 +23,17 @@ describe('хибні тривоги зі справжніх логів', () => {
     const c = m.channels.get('vcc')!;
     m.channels.set('vcc', { ...c, v: c.v.map((_, i) => 4.36 + 0.12 * Math.sin(i * 2.1)) });
     expect(outcomes(m)['ap-board-voltage']).toMatchObject({ status: 'fired', severity: 'warning', confidence: 'medium', why: 'ripple' });
+  });
+  it('повторні втрати GPS на піках струму, названо закономірністю, а не доказом', () => {
+    const o = outcomes(bf({ gps: { sats: 19, dropAt: null, dropAmps: 45 } }));
+    expect(o['gps-lost']).toMatchObject({ status: 'fired', why: 'current' });
+    // Після втрати якість оцінюємо лише там, де супутники були
+    expect(o['gps-quality']!.status).toBe('ok');
+    expect(outcomes(bf({ gps: { sats: 19, dropAt: 12 } }))['gps-lost']).toMatchObject({ status: 'fired', why: 'sudden' });
+  });
+  it('демо ArduCopter сідає на землю до роззброєння', () => {
+    expect(ap().channels.get('alt')!.v.at(-1)!).toBeLessThan(1);
+    expect(outcomes(ap())['ap-power-cut']!.status).toBe('ok');
   });
   it('літак не отримує діагнозів про мотори коптера', () => {
     const o = outcomes({ ...ap({ imbalance: { motor: 2, add: 0.3 } }), vehicle: 'plane' });

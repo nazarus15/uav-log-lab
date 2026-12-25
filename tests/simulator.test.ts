@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze, boardFilters } from '../src/dsp/analyze.ts';
 import { applyToPsd, atMoment, delayMs, respond, transfer } from '../src/dsp/filters.ts';
-import { bf } from './helpers.ts';
+import { ap, bf } from './helpers.ts';
 
 describe('симулятор фільтрів', () => {
   const m = bf({ motorNoise: 12, rpmFilter: true });
@@ -27,6 +27,17 @@ describe('симулятор фільтрів', () => {
     // Вага 0,5 лишає половину амплітуди в центрі
     expect(respond(transfer(at[0]!, 8000), 125, 8000).mag).toBeCloseTo(0.5, 3);
     expect(respond(transfer(at[1]!, 8000), 200, 8000).mag).toBeLessThan(0.001);
+  });
+  it('ArduPilot: гармонічний notch і LPF збігаються з виміром вище шуму квантування', () => {
+    const b = analyze(ap({ motorNoise: 0.35 }), null, null), x = b.spectra[0]!;
+    const now = applyToPsd(x.pre!.p, x.pre!.df, b.filters, b.filterRate, x.moments);
+    // Пакети записують int16 з кроком 1/938 рад/с: рівномірний шум q²/12 на всю смугу
+    const floor = ((180 / Math.PI / 938) ** 2 / 12) / (x.rate / 2);
+    const err: number[] = [];
+    for (let k = 3; k < now.length; k++) if (x.post!.p[k]! > floor * 10) err.push(Math.abs(10 * Math.log10(now[k]! / x.post!.p[k]!)));
+    err.sort((p, q) => p - q);
+    expect(err.length).toBeGreaterThan(20);
+    expect(err[Math.floor(err.length / 2)]!).toBeLessThan(1.5);
   });
   it('без моментів сталий фільтр рахується як раніше', () => {
     const p = applyToPsd([1, 1, 1, 1], 50, [{ kind: 'pt1', hz: 100 }], 8000);

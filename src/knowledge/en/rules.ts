@@ -252,7 +252,7 @@ export const rules: Record<keyof typeof uk, RuleText> = {
   'gps-lost': {
     title: 'GPS lost its satellites',
     means: 'Satellites vanished or never appeared. Return to home and position hold will not work.',
-    why: { sudden: 'It went from {from} to {to} within a second. The real sky does not change that fast: suspect supply or radio interference.', never: 'There were hardly any satellites in the whole log. The module may simply not have had time to find them.' },
+    why: { current: 'Satellites vanished {n} times, each time at high current. This is a pattern, not proof: sag, ripple or ESC interference could all do it.', sudden: 'It went from {from} to {to} within a second. The real sky does not change that fast: suspect supply or radio interference.', never: 'There were hardly any satellites in the whole log. The module may simply not have had time to find them.' },
     causes: ['Module supply sags or ripples on battery', 'Radio interference from the camera converter, video transmitter or ESC', 'Module next to power wires', 'Poor contact or ground', 'Cold start: the module needs a few minutes under open sky'],
     checks: ['Compare satellite counts on USB and on battery without moving the craft', 'Measure voltage right at the module on battery power', 'On battery, switch consumers off one by one: camera, video, ESC', 'Move the module 20–30 cm away on long wires', 'Power the module from a separate source, keeping common ground'],
   },

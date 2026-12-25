@@ -52,6 +52,30 @@ export class Pt1 {
 }
 
 /** Вузькосмуговий шум: білий шум крізь резонатор другого порядку, нормований до одиничного СКВ. */
+/** Biquad у прямій формі 1 зі змінними коефіцієнтами: генератор не бере код із `dsp`. */
+export class Biquad {
+  private x1 = 0; private x2 = 0; private y1 = 0; private y2 = 0;
+  private c = [1, 0, 0, 0, 0];
+  /** LPF другого порядку з Q = 1/√2 (Filter/LowPassFilter2p). */
+  lowpass(hz: number, dt: number): this {
+    const o = Math.tan(Math.PI * hz * dt), k = 1 + Math.SQRT2 * o + o * o;
+    this.c = [(o * o) / k, (2 * o * o) / k, (o * o) / k, (2 * (o * o - 1)) / k, (1 - Math.SQRT2 * o + o * o) / k];
+    return this;
+  }
+  /** Notch з кінцевим ослабленням (Filter/NotchFilter.cpp). */
+  notch(hz: number, q: number, attDb: number, dt: number): this {
+    const A2 = 10 ** (-attDb / 20), w = 2 * Math.PI * hz * dt, al = Math.sin(w) / (2 * q), k = 1 + al;
+    this.c = [(1 + al * A2) / k, (-2 * Math.cos(w)) / k, (1 - al * A2) / k, (-2 * Math.cos(w)) / k, (1 - al) / k];
+    return this;
+  }
+  step(x: number): number {
+    const c = this.c;
+    const y = c[0]! * x + c[1]! * this.x1 + c[2]! * this.x2 - c[3]! * this.y1 - c[4]! * this.y2;
+    this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y;
+    return y;
+  }
+}
+
 export class Resonator {
   private y1 = 0;
   private y2 = 0;
@@ -134,7 +158,7 @@ export function throttleAt(t: number, seconds: number, hover: number, style: 'mi
   if (t > seconds - 1) return 0.02;
   const up = Math.min(1, (t - 1) / 1.2) * Math.min(1, (seconds - 1 - t) / 1.5);
   let x = hover + 0.02 * Math.sin(t * 1.3);
-  if (style === 'mixed') {
+  if (style === 'mixed' && t < seconds - 11) {
     const phase = t % 14;
     if (phase > 5 && phase < 9) x += (0.75 - hover) * Math.sin(((phase - 5) / 4) * Math.PI) ** 2;
     if (phase > 11 && phase < 12) x += 0.5 * Math.sin((phase - 11) * Math.PI);

@@ -1,6 +1,6 @@
 import { rng } from './bytes.ts';
 import { DataFlashWriter } from './dataflashWriter.ts';
-import { CRAFTS, Pilot, Pt1, RateLoop, Resonator, currentAt, motorHz, restVoltage, throttleAt } from './physics.ts';
+import { Biquad, CRAFTS, Pilot, Pt1, RateLoop, Resonator, currentAt, motorHz, restVoltage, throttleAt } from './physics.ts';
 import type { SynthLog } from './betaflight.ts';
 
 export interface ApScenario {
@@ -90,7 +90,7 @@ export function makeArduPilot(partial: Partial<ApScenario> = {}): SynthLog<ApSce
   const t0 = 30_000_000;
   const us = (t: number): number => t0 + Math.round(t * 1e6);
   const base: Record<string, [number, number]> = {
-    SYSID_THISMAV: [1, 1], FRAME_CLASS: [1, 0], FRAME_TYPE: [1, 1], LOG_BITMASK: [176126, 176126], LOG_DISARMED: [0, 0],
+    SYSID_THISMAV: [1, 1], FRAME_CLASS: [1, 0], FRAME_TYPE: [1, 1], LOG_BITMASK: [180223, 176126], LOG_DISARMED: [0, 0],
     INS_GYRO_FILTER: [40, 20], INS_ACCEL_FILTER: [10, 20], INS_HNTCH_ENABLE: [s.notch ? 1 : 0, 0], INS_HNTCH_MODE: [s.notch ? 3 : 1, 1],
     INS_HNTCH_FREQ: [80, 80], INS_HNTCH_BW: [40, 40], INS_HNTCH_ATT: [40, 40], INS_HNTCH_REF: [1, 0], INS_HNTCH_HMNCS: [3, 3], INS_HNTCH_OPTS: [2, 0],
     INS_LOG_BAT_MASK: [s.batch ? 1 : 0, 0], INS_LOG_BAT_OPT: [4, 0], INS_LOG_BAT_CNT: [1024, 1024],
@@ -120,7 +120,10 @@ export function makeArduPilot(partial: Partial<ApScenario> = {}): SynthLog<ApSce
   const pilot = new Pilot(s.seed, s.sticks, s.seconds - 4, loopDt, 6);
   const loops = [0, 1, 2].map((a) => new RateLoop(s.loopHz * (a === 2 ? 0.5 : 1), s.zeta, s.delayMs, loopDt));
   const res = s.resonance ? [0, 1, 2].map(() => new Resonator(s.resonance!.hz, 30, dt)) : null;
-  const post = [0, 1, 2].map(() => [new Pt1(80, dt), new Pt1(80, dt)]);
+  // Ті самі фільтри, що названо в параметрах: INS_GYRO_FILTER = 40 Гц і гармонічний notch 80/40 Гц, 40 дБ на кожен мотор
+  const post = [0, 1, 2].map(() => new Biquad().lowpass(40, dt));
+  const notches = [0, 1, 2].map(() => Array.from({ length: 8 }, () => new Biquad()));
+  const octaves = 2 * Math.log2(80 / 60), notchQ = Math.sqrt(2 ** octaves) / (2 ** octaves - 1);
   const phase = [0.3, 1.7, 2.9, 4.4];
   const mixR = [-1, 1, 1, -1], mixP = [1, -1, 1, -1];
   const des = [0, 0], att = [0, 0];
@@ -166,7 +169,9 @@ export function makeArduPilot(partial: Partial<ApScenario> = {}): SynthLog<ApSce
       volts = craft.cells * restVoltage(craft.chemistry, 1 - mah / craft.capacity) - amps * R + r.normal() * 0.01;
       wh += (volts * amps * loopDt) / 3600;
       if (air) {
-        alt = Math.max(0, alt + (thr - craft.hover + 0.03) * 10 * loopDt - alt * 0.05 * loopDt);
+        // LAND: рівне зниження до землі за секунду до роззброєння
+        if (!s.brownout && t > s.seconds - 9) alt = Math.max(0, alt - alt * (loopDt / Math.max(loopDt, s.seconds - 1 - t)));
+        else alt = Math.max(0, alt + (thr - craft.hover + 0.03) * 4 * loopDt - alt * 0.05 * loopDt);
         px += Math.sin(t / 8) * 3 * loopDt;
         py += Math.cos(t / 11) * 3 * loopDt;
         if (s.clipPerSecond > 0 && r.uniform() < s.clipPerSecond * loopDt * (thr / craft.hover)) clip++;
@@ -187,7 +192,14 @@ export function makeArduPilot(partial: Partial<ApScenario> = {}): SynthLog<ApSce
         }
       }
       const raw = [0, 1, 2].map((a) => (rate[a]! * Math.PI) / 180 + v[a]! + (res && air ? res[a]!.step(r.normal()) * s.resonance!.amp * (0.4 + thr) * (a === 2 ? 0.3 : 1) : 0) + r.normal() * 0.012);
-      const filt = [0, 1, 2].map((a) => post[a]![1]!.step(post[a]![0]!.step(raw[a]! - (s.notch ? v[a]! * 0.95 : 0))));
+      const filt = raw.map((x, a) => {
+        let y = x;
+        if (s.notch) notches[a]!.forEach((f, k) => {
+          if (n % 10 === 0) f.notch(Math.max(80, hz[k & 3]! * (k < 4 ? 1 : 2)), notchQ, 40, dt);
+          y = f.step(y);
+        });
+        return post[a]!.step(y);
+      });
       if (!batch.active && t >= batch.next && air) {
         batch.active = true;
         batch.n = 0;
