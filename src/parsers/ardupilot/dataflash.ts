@@ -64,7 +64,11 @@ export class DataFlashLog {
   readonly unitLabels = new Map<string, string>();
   readonly multipliers = new Map<string, number>();
   /** Лог до появи `TimeUS`: перше поле — `TimeMS`, мілісекунди від увімкнення. Читаємо його як `TimeUS`. */
-  legacyTime = false;
+  get legacyTime(): boolean {
+    // Нова прошивка теж описує кілька повідомлень із TimeMS (DMS, GMB1), але не пише їх: рахуємо лише записані
+    for (const [name, f] of this.formats) if (f.ms && this.count(name) > 0) return true;
+    return false;
+  }
   integrity: DfIntegrity;
   private readonly bytes: Uint8Array;
   private readonly view: DataView;
@@ -158,7 +162,6 @@ export class DataFlashLog {
     if (fmt.columns[0] === 'TimeMS' && format[0] === 'I') {
       fmt.columns[0] = 'TimeUS';
       fmt.ms = true;
-      this.legacyTime = true;
     }
     this.byId[id] = fmt;
     this.formats.set(name, fmt);

@@ -190,3 +190,9 @@ export function within(c: Channel, list: Range[]): Channel {
   }
   return { ...c, t, v };
 }
+
+/** Навіть одна розряджена банка має понад 2,5 В. Нижче — датчик напруги не підключено: такого каналу немає, а не «0,7 В». */
+export function dropDeadBattery(channels: Map<string, Channel>): void {
+  const v = channels.get('vbat')?.v;
+  if (v && !v.some((x) => x > 2.5)) channels.delete('vbat');
+}

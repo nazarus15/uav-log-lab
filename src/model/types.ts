@@ -118,3 +118,6 @@ export function paramAt(m: FlightModel, name: string, index: number): number | n
   const n = Number(String(p.value).split(',')[index]);
   return Number.isFinite(n) ? n : null;
 }
+
+/** Чи прошивка старша за вказану. Невідома версія вважається сучасною. */
+export const older = (m: Pick<FlightModel, 'version'>, major: number, minor: number): boolean => !!m.version && (m.version[0] < major || (m.version[0] === major && m.version[1] < minor));

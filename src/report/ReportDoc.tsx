@@ -2,7 +2,7 @@ import { fill, useI18n } from '../i18n/index.ts';
 import type { Draft } from '../storage/db.ts';
 import type { CraftProfile } from '../model/types.ts';
 import type { Envelope, Meta, Report } from '../workers/protocol.ts';
-import { findingTitle, ruleText } from '../ui/bits.tsx';
+import { findingTitle, gapHow, findingText } from '../ui/bits.tsx';
 import { spectrumLine, dbRange } from '../ui/plot/spectrumLines.ts';
 import { stepLines } from '../ui/plot/stepLines.ts';
 import { toLines } from '../ui/plot/TimePlot.tsx';
@@ -61,7 +61,7 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
       {fired.length ? fired.map((f) => {
         const o = f.outcome;
         if (o.status !== 'fired') return null;
-        const x = ruleText(d, f.rule);
+        const x = findingText(d, f);
         return (
           <div key={f.rule} className={`item ${o.severity}`}>
             <h3>{findingTitle(d, f)}</h3>
@@ -84,7 +84,7 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
       {chart(['ekf.vel', 'ekf.pos', 'ekf.hgt', 'ekf.mag'], d.nav.ekf, '')}
       <h2>{d.report.done}</h2><p className="human">{fields.done || d.report.empty}</p>
       <h2>{d.report.next}</h2><p className="human">{fields.next || d.report.empty}</p>
-      {meta.gaps.length ? <><h2>{d.report.limits}</h2><ul>{meta.gaps.map((g) => <li key={g}>{d.gaps[g].what}. {d.gaps[g].how}</li>)}</ul></> : null}
+      {meta.gaps.length ? <><h2>{d.report.limits}</h2><ul>{meta.gaps.map((g) => <li key={g}>{d.gaps[g].what}. {gapHow(d, g, meta.stack)}</li>)}</ul></> : null}
       {changed.length ? <><h2>{d.report.params}</h2><table><tbody>{changed.slice(0, 40).map(([n, x]) => <tr key={n}><th scope="row">{n}</th><td>{String(x.value)}</td></tr>)}</tbody></table></> : null}
       <p className="note">{fill(d.report.generated, { date })}</p>
     </article>

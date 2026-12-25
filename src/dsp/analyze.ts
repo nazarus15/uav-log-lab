@@ -286,7 +286,7 @@ function powerReport(m: FlightModel, r: Range, air: Range[], hover: number | nul
     const mah = ch(m, 'mah', r);
     if (mah) used = mah.v[mah.v.length - 1]! - mah.v[0]!;
     const thr = ch(m, 'throttle', r);
-    if (thr && hover !== null && air.length) {
+    if (thr && hover !== null && air.length && m.vehicle === 'copter') {
       const tv = resample(thr, smooth.t);
       const pick = Array.from(cur.v).filter((_, k) => Math.abs(tv[k]! - hover) < Math.max(0.03, hover * 0.1));
       if (pick.length > 10) hoverAmps = stats(pick).p50;

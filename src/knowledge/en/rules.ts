@@ -8,6 +8,7 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     why: { direct: 'VIBE is a direct measurement. ArduPilot documentation: up to 30 m/s² is acceptable, above 30 problems are possible.', severe: 'VIBE is a direct measurement. ArduPilot documentation: up to 30 m/s² is acceptable, above 60 there are almost always problems.' },
     causes: ['Unbalanced or damaged propeller', 'Motor play or a worn bearing, especially when Z is the worst axis', 'Controller mounted too rigidly or touched by wires', 'Loose arm or frame screws'],
     checks: ['Inspect the props for cracks and nicks, replace doubtful ones', 'With props removed, rock the motor shafts and arms and feel for play', 'Check that wires and foam do not press on the controller', 'Balance the props and repeat the same flight', 'Only then change the controller damping'],
+    alt: { plane: { means: 'The accelerometer is shaken so hard that the autopilot estimates speed and altitude less well. On a plane altitude hold suffers in automatic modes, on a QuadPlane also QHOVER and QLOITER.' } },
   },
   'ap-clipping': {
     title: 'Accelerometer hits its limit, events: {total}',
@@ -67,10 +68,11 @@ export const rules: Record<keyof typeof uk, RuleText> = {
   },
   'ap-board-voltage': {
     title: 'Controller supply is unstable',
-    means: 'Controller voltage moves more than the usual 0.15 V. Sensor faults or an in-air reboot may follow.',
+    means: 'Controller voltage moves more than the usual 0.15 V or drops too low. Sensor faults or an in-air reboot may follow.',
     why: { direct: 'The controller measures Vcc itself.', ripple: 'Vcc jumps on every sample instead of sagging under load. This is ripple or a measurement error: check at the board with a multimeter.' },
     causes: ['Overloaded or weak BEC or power module', 'Servos or video transmitter share the same rail', 'Poor power connector contact'],
     checks: ['Check the power connector and soldering', 'Disconnect extra consumers and repeat on the bench', 'Measure ripple under load with an oscilloscope', 'Use a separate BEC for video and servos'],
+    alt: { low: { means: 'Controller voltage drops below 4.3 V. ArduPilot refuses even to arm at that level (BRD_VBUS_MIN), and an in-air reboot is possible. Measure at the board with a multimeter first: the sensor may be wrong too.' } },
   },
   'ap-attitude-divergence': {
     title: 'The craft does not follow the {axis} command',
@@ -138,6 +140,11 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     causes: ['Damaged prop or shaft', 'Loose frame or stack', 'RPM filter off or wrong pole count', 'Filter cutoffs too high'],
     checks: ['Replace the props and repeat the same flight', 'Check stack, motor and arm screws', 'Check dshot_bidir and motor_poles', 'Feel the motors after a minute of flight'],
     change: { what: 'Lower the gyro filter multiplier by one step in Configurator', risk: 'More delay: oscillation after sharp moves is possible', success: 'Less noise after the filter, cooler motors, response no worse', rollback: 'Restore the previous multiplier' },
+    alt: { old: {
+      causes: ['Damaged prop or shaft', 'Loose frame or stack', 'Filter cutoffs too high'],
+      checks: ['Replace the props and repeat the same flight', 'Check stack, motor and arm screws', 'Feel the motors after a minute of flight', 'Consider a firmware update: the RPM filter arrived in Betaflight 4.1'],
+      change: { what: 'Lower the gyro LPF cutoff by about 10 %', risk: 'More delay: oscillation after sharp moves is possible', success: 'Less noise after the filter, cooler motors, response no worse', rollback: 'Restore the previous cutoff' },
+    } },
   },
   'bf-dterm-noise': {
     title: 'D-term passes noise to the motors ({axis})',
@@ -183,6 +190,18 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     why: { rpm: 'The frequency matches measured speed (harmonic {order}).', throttle: 'No motor speed: the peak moves with throttle, so this is an estimate.' },
     causes: ['Bent or unbalanced prop', 'Bent motor shaft', 'Worn bearing', 'Loose prop nut'],
     checks: ['Fit all new props and repeat the flight', 'With props removed, turn each motor by hand and feel for grit and wobble', 'Run motors one at a time without props and compare the sound', 'Swap the suspect motor and see whether the noise follows it'],
+    alt: {
+      blades: {
+        means: 'The peak moves with motor speed, but it is harmonic {order}, not the first. The prop has {order} blades, so this is blades passing the arm: ordinary noise, too strong here.',
+        causes: ['Prop too close to the arm', 'Damaged or uneven blade', 'Soft arm that picks up this frequency'],
+        checks: ['Inspect the blades: equal, no nicks', 'Check the clearance between prop and arm', 'Check motor_poles: a wrong pole count shifts the harmonic number', 'Check that the notch filter covers this harmonic'],
+      },
+      higher: {
+        means: 'The peak moves with motor speed, but it is harmonic {order}, not the first. That does not look like imbalance, which shows up as the first. For a prop with {order} blades this is blade passing.',
+        causes: ['Blades passing the arm, if the prop has exactly {order}', 'Wrong pole count: then speed, and the harmonic number with it, is miscalculated', 'Damaged blade'],
+        checks: ['Count the prop blades and compare with the harmonic number', 'Count the motor magnets and compare with the pole count parameter', 'Inspect the blades for nicks', 'Check that the notch filter covers this harmonic'],
+      },
+    },
   },
   'pid-oscillation': {
     title: 'The craft oscillates by itself: {hz} Hz on {axis}',

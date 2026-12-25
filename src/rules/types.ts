@@ -20,10 +20,10 @@ export interface Evidence {
   channel?: string;
 }
 
-export type OkNote = 'brief' | 'cleanEnd' | 'calm' | 'conditions';
+export type OkNote = 'brief' | 'cleanEnd' | 'calm' | 'conditions' | 'goodHdop';
 
 export type Outcome =
-  | { status: 'fired'; severity: Severity; confidence: Confidence; why: string; evidence: Evidence[]; vars?: Record<string, number | string>; /** Усі випадки проблеми: для смуги польоту й шкали. */ times?: Range[] }
+  | { status: 'fired'; severity: Severity; confidence: Confidence; why: string; evidence: Evidence[]; vars?: Record<string, number | string>; /** Усі випадки проблеми: для смуги польоту й шкали. */ times?: Range[]; /** Варіант тексту (`alt`), коли звичайна порада не для цієї прошивки, апарата чи гармоніки. */ alt?: string }
   /** `note` пояснює, чому число за межею все одно не проблема. */
   | { status: 'ok'; evidence?: Evidence[]; note?: OkNote }
   | { status: 'nodata'; missing: string[] };

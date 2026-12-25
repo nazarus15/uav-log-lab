@@ -1,7 +1,7 @@
 import { fill, useI18n } from '../i18n/index.ts';
 import { ruleById } from '../rules/index.ts';
 import type { Evidence, Finding } from '../rules/types.ts';
-import { EvidenceRow, Status, TAB_OF, Trust, findingTitle, ruleText, toneOf } from './bits.tsx';
+import { EvidenceRow, Status, TAB_OF, Trust, findingTitle, findingText, toneOf } from './bits.tsx';
 import { go } from './router.ts';
 import { setView, type OpenLog } from './store.ts';
 
@@ -20,7 +20,7 @@ export function showEvidence(log: OpenLog, e: Evidence): void {
 
 export function FindingView({ f, log, open = false }: { f: Finding; log: OpenLog; open?: boolean }) {
   const { d } = useI18n();
-  const x = ruleText(d, f.rule);
+  const x = findingText(d, f);
   const rule = ruleById(f.rule);
   const o = f.outcome;
   const missing = d.missing as Record<string, string>;
@@ -42,8 +42,8 @@ export function FindingView({ f, log, open = false }: { f: Finding; log: OpenLog
           <>
             <p><b>{d.finding.why}:</b> {fill((x.why as Record<string, string>)[o.why] ?? '', o.vars)}</p>
             <div className="cols">
-              <div><h4>{d.finding.checks}</h4><ol>{x.checks.map((c) => <li key={c}>{c}</li>)}</ol></div>
-              <div><h4>{d.finding.causes}</h4><ul>{x.causes.map((c) => <li key={c}>{c}</li>)}</ul></div>
+              <div><h4>{d.finding.checks}</h4><ol>{x.checks.map((c) => <li key={c}>{fill(c, o.vars)}</li>)}</ol></div>
+              <div><h4>{d.finding.causes}</h4><ul>{x.causes.map((c) => <li key={c}>{fill(c, o.vars)}</li>)}</ul></div>
             </div>
             {f.rule === 'gps-lost' ? <p><a href="#/learn/gps">{d.nav.gpsGuide}</a></p> : null}
             {'change' in x && x.change ? (

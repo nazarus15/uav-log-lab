@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { fill, useI18n } from '../i18n/index.ts';
-import type { FlightEvent } from '../model/types.ts';
+import type { RuleText } from '../knowledge/types.ts';
+import type { GapId } from '../model/gaps.ts';
+import type { FlightEvent, Stack } from '../model/types.ts';
 import type { Confidence, Evidence, Finding, Outcome, View } from '../rules/types.ts';
 import type { Dict } from '../i18n/index.ts';
 
@@ -32,6 +34,12 @@ export type RuleKey = keyof Dict['rules'];
 export const ruleText = (d: Dict, id: string): Dict['rules'][RuleKey] => d.rules[id as RuleKey];
 
 /** Проблема має заголовок із числами, а норма чи брак даних — нейтральну назву перевірки. */
+/** Текст діагнозу з урахуванням варіанта: літак, стара прошивка, інша гармоніка. */
+export const findingText = (d: Dict, f: Finding): RuleText => {
+  const base: RuleText = ruleText(d, f.rule);
+  const o = f.outcome;
+  return o.status === 'fired' && o.alt ? { ...base, ...base.alt?.[o.alt] } : base;
+};
 export const findingTitle = (d: Dict, f: Finding): string => (f.outcome.status === 'fired' ? fill(ruleText(d, f.rule).title, f.outcome.vars) : checkName(d, f.rule));
 /** Несправність без чисел: у вправі й журналі назва перевірки звучала б як справність. */
 export const faultName = (d: Dict, rule: string): string => d.faults[rule] ?? ruleText(d, rule).title;
@@ -84,3 +92,9 @@ export const Empty = ({ title, text, children }: { title: string; text?: string;
 export function Facts({ rows }: { rows: [ReactNode, ReactNode, ReactNode?][] }) {
   return <dl className="facts">{rows.map(([k, v, n], i) => <div key={i}><dt>{k}</dt><dd>{v}{n ? <small>{n}</small> : null}</dd></div>)}</dl>;
 }
+
+/** Як увімкнути відсутні дані: порада саме для цієї прошивки. */
+export const gapHow = (d: Dict, g: GapId, stack: Stack): string => {
+  const x: { how: string; bf?: string } = d.gaps[g];
+  return stack === 'betaflight' ? (x.bf ?? x.how) : x.how;
+};

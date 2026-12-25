@@ -17,7 +17,10 @@ export interface StepResponse {
   quality: 'good' | 'fair' | 'poor';
 }
 
-export type StepResult = { ok: true; step: StepResponse } | { ok: false; reason: 'calm' | 'short' | 'incoherent'; windows: number; maxInput: number };
+export type StepResult = { ok: true; step: StepResponse } | { ok: false; reason: 'calm' | 'short' | 'incoherent' | 'slow'; windows: number; maxInput: number; rate: number };
+
+/** За меншої частоти запису відгук контуру (наростання 20–180 мс) — це кілька відліків, і перерегулювання вигадане. Евристика. */
+export const MIN_STEP_RATE = 50;
 
 /**
  * Step response через деконволюцію: оцінка H1 = Sxy / Sxx за усередненими крос-спектрами вікон,
@@ -29,7 +32,8 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
   const n = Math.min(input.length, output.length);
   let maxInput = 0;
   for (let i = 0; i < n; i++) maxInput = Math.max(maxInput, Math.abs(input[i]!));
-  if (n < size * 2) return { ok: false, reason: 'short', windows: 0, maxInput };
+  if (rate < MIN_STEP_RATE) return { ok: false, reason: 'slow', windows: 0, maxInput, rate };
+  if (n < size * 2) return { ok: false, reason: 'short', windows: 0, maxInput, rate };
   const w = hann(size);
   const half = size / 2;
   const acc = [0, 1].map(() => ({ xx: new Float64Array(half + 1), yy: new Float64Array(half + 1), xr: new Float64Array(half + 1), xi: new Float64Array(half + 1), n: 0 }));
@@ -75,7 +79,7 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
     a.n++;
     windows++;
   }
-  if (windows < 6) return { ok: false, reason: 'calm', windows, maxInput };
+  if (windows < 6) return { ok: false, reason: 'calm', windows, maxInput, rate };
 
   const len = Math.round((showMs / 1000) * rate), lead = Math.round(rate * 0.06);
   const solve = (parts: typeof acc): { y: Float64Array; coh: number } => {
@@ -121,7 +125,7 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
     return { y, coh: cw ? cs / cw : 0 };
   };
   const all = solve(acc);
-  if (all.coh < 0.35) return { ok: false, reason: 'incoherent', windows, maxInput };
+  if (all.coh < 0.35) return { ok: false, reason: 'incoherent', windows, maxInput, rate };
   const halves = acc.map((a) => (a.n > 1 ? solve([a]).y : all.y));
   // Усталене значення — середнє на 200–500 мс
   const from = lead + Math.round(rate * 0.2), end = lead + len;
@@ -137,7 +141,7 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
   const at = Math.max(1, Math.ceil(mid + lead));
   const delay = (mid * 1000) / rate, rise = ((cross(0.9 * settled, at, 1) - cross(0.1 * settled, at, -1)) * 1000) / rate;
   // Крива, що не доходить до рівня або не перетинає 10 і 90 %, — не відгук на команду
-  if (!(settled > 0.3) || !(rise > 0) || !(delay >= 0)) return { ok: false, reason: 'incoherent', windows, maxInput };
+  if (!(settled > 0.3) || !(rise > 0) || !(delay >= 0)) return { ok: false, reason: 'incoherent', windows, maxInput, rate };
   let top = 0;
   for (let i = lead; i < end; i++) top = Math.max(top, all.y[i]!);
   const points = Math.min(500, len);

@@ -1,9 +1,10 @@
 import { channelGroup, sampleRate } from './series.ts';
+import { MIN_STEP_RATE } from '../dsp/step.ts';
 import { param, type FlightModel } from './types.ts';
 
 /** Чого бракує в журналі та що це закриває. Текст і порада — у перекладах (`gaps`). */
 export type GapId =
-  | 'apFastImu' | 'apPid' | 'apRpm' | 'apLowGyroOnly' | 'bfRate' | 'bfRpm' | 'bfRaw' | 'battery' | 'current' | 'gps' | 'radio' | 'motors' | 'noFlight' | 'mag' | 'apLegacy';
+  | 'apSlowRate' | 'apFastImu' | 'apPid' | 'apRpm' | 'apLowGyroOnly' | 'bfRate' | 'bfRpm' | 'bfRaw' | 'battery' | 'current' | 'gps' | 'radio' | 'motors' | 'noFlight' | 'mag' | 'apLegacy';
 
 export function gapsOf(m: FlightModel): GapId[] {
   // Поради щодо параметрів старій прошивці не підходять: пояснюємо одним рядком
@@ -13,6 +14,8 @@ export function gapsOf(m: FlightModel): GapId[] {
   const some = (p: string): boolean => channelGroup(m, p).length > 0;
   if (m.stack === 'ardupilot') {
     if (!m.highRate.some((h) => h.sensor === 'gyro')) out.push(has('gyro.roll') ? 'apLowGyroOnly' : 'apFastImu');
+    const sp = m.channels.get('setpoint.roll');
+    if (sp && sampleRate(sp) < MIN_STEP_RATE) out.push('apSlowRate');
     if (!has('setpoint.roll') || !has('pidP.roll')) out.push('apPid');
     if (!some('rpm')) out.push('apRpm');
     if (!has('mag.field')) out.push('mag');

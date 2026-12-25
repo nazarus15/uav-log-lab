@@ -1,5 +1,6 @@
 import { isPrivateParam, withoutIds } from './private.ts';
 import type { DataFlashLog } from '../parsers/ardupilot/dataflash.ts';
+import { dropDeadBattery, lowerBound } from './series.ts';
 import { guessCells, localPosition, parseVersion } from './fromBetaflight.ts';
 import type { Burst, Channel, FlightEvent, FlightModel, HighRate, ModeSpan, ParamValue } from './types.ts';
 
@@ -82,7 +83,17 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
   put('att.pitch', '°', 'ATT', 'Pitch');
   put('attDes.roll', '°', 'ATT', 'DesRoll');
   put('attDes.pitch', '°', 'ATT', 'DesPitch');
-  put('throttle', '', 'CTUN', 'ThO');
+  if (vehicle === 'plane') {
+    // У Plane CTUN.ThO — відсотки, а газ підйомних моторів квадроплана — у QTUN.ThO, частка одиниці
+    put('throttle', '', 'CTUN', 'ThO', 0.01);
+    put('liftThrottle', '', 'QTUN', 'ThO');
+    const fwd = channels.get('throttle'), lift = channels.get('liftThrottle');
+    if (fwd && lift) channels.set('throttle', { ...fwd, v: fwd.v.map((x, i) => {
+      const k = Math.min(lift.t.length - 1, lowerBound(lift.t, fwd.t[i]!));
+      return Math.abs(lift.t[k]! - fwd.t[i]!) < 0.5 ? Math.max(x, lift.v[k]!) : x;
+    }) });
+    channels.delete('liftThrottle');
+  } else put('throttle', '', 'CTUN', 'ThO');
   put('alt', 'm', 'CTUN', 'Alt');
   put('vcc', 'V', 'POWR', 'Vcc');
   put('rssi', '%', 'RSSI', 'RXRSSI', 100);
@@ -104,6 +115,7 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
     put('current', 'A', 'BAT', 'Curr', 1, rows, String(i));
     put('mah', 'mAh', 'BAT', 'CurrTot', 1, rows, String(i));
   });
+  dropDeadBattery(channels);
   // Без датчика струму ArduPilot пише постійний нуль: це не вимір.
   const cur = channels.get('current');
   if (cur && cur.v.every((x) => x === 0 || Number.isNaN(x))) {

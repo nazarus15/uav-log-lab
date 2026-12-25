@@ -11,7 +11,7 @@ export function StepBlock({ r, axis }: { r: StepResult | null; axis: string }) {
   const { d, val, num } = useI18n();
   const lines = useMemo(() => (r?.ok ? stepLines(axis, axis, 1, r.step) : []), [r, axis]);
   if (!r) return <p className="empty-note">{axis}: {d.pid.noData}</p>;
-  if (!r.ok) return <p className="empty-note"><b>{axis}.</b> {fill(d.pid.noStep[r.reason], { v: num(r.maxInput) })}</p>;
+  if (!r.ok) return <p className="empty-note"><b>{axis}.</b> {fill(d.pid.noStep[r.reason], { v: num(r.maxInput), r: num(r.rate) })}</p>;
   const s = r.step;
   return (
     <div className="step">

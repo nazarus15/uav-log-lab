@@ -16,4 +16,6 @@ export interface RuleText {
   checks: string[];
   /** Кандидат на одну невелику зміну налаштувань. */
   change?: Change;
+  /** Заміни для окремих випадків, за ключем `alt` діагнозу. */
+  alt?: Record<string, Partial<Pick<RuleText, 'means' | 'causes' | 'checks' | 'change'>>>;
 }

@@ -8,7 +8,9 @@ import { runRules } from '../src/rules/index.ts';
 import { makeBetaflight } from '../src/synth/betaflight.ts';
 import { openModel } from '../src/workers/open.ts';
 import { beyond } from '../src/rules/types.ts';
-import { ap, bf, outcomes } from './helpers.ts';
+import { dropDeadBattery, sampleRate } from '../src/model/series.ts';
+import { makeArduPilot } from '../src/synth/ardupilot.ts';
+import { ap, bf, mark4, outcomes } from './helpers.ts';
 
 /** Випадки, знайдені на справжніх логах: кожен колись давав хибний висновок. */
 describe('хибні тривоги зі справжніх логів', () => {
@@ -37,6 +39,44 @@ describe('хибні тривоги зі справжніх логів', () => {
     const b = makeBetaflight({ seconds: 22 }).buffer;
     expect(outcomes(openModel(b.slice(0, b.byteLength * 0.6), 'x.bbl'))['ap-power-cut']).toMatchObject({ status: 'fired', severity: 'warning', why: 'cutThrottle' });
     expect(outcomes(openModel(b, 'x.bbl'))['ap-power-cut']!.status).toBe('ok');
+  });
+  it('повільний RATE: кривої відгуку й поради щодо PID немає', () => {
+    const m = ap({ zeta: 0.35 });
+    for (const [id, c] of m.channels) if (/^(gyro|setpoint)\./.test(id)) {
+      const keep = (_: number, i: number): boolean => i % 40 === 0;
+      m.channels.set(id, { ...c, t: c.t.filter(keep), v: c.v.filter(keep) });
+    }
+    expect(sampleRate(m.channels.get('gyro.roll')!)).toBeLessThan(20);
+    expect(outcomes(m)['step-overshoot']).toEqual({ status: 'nodata', missing: ['fastRate'] });
+  });
+  it('порожній опис із TimeMS не робить лог «дуже старим»', () => {
+    const b = new Uint8Array(makeArduPilot({ seconds: 20 }).buffer);
+    // FMT: заголовок, тип 201, довжина 7, назва DMS, формат I, стовпець TimeMS
+    const fmt = new Uint8Array(89);
+    fmt.set([0xa3, 0x95, 0x80, 201, 7]);
+    const put = (at: number, s: string): void => fmt.set([...s].map((c) => c.charCodeAt(0)), at);
+    put(5, 'DMS'); put(9, 'I'); put(25, 'TimeMS');
+    const all = new Uint8Array(b.length + 89);
+    all.set(fmt); all.set(b, 89);
+    expect(openModel(all.buffer, 'x.bin').legacy).toBeUndefined();
+  });
+  it('друга гармоніка й стара прошивка дістають власні поради', () => {
+    const m = bf();
+    const a = analyze(m, null, null);
+    const s = a.spectra[0]!;
+    s.noise!.sources = [{ origin: 'motor', hz: 222, order: 2, presence: 0.9, amplitude: 13, prominence: 20, span: [200, 240] }];
+    const run = (blades: number) => runRules({ m, a: { ...a, spectra: [s] }, profile: { ...mark4, blades } }).find((f) => f.rule === 'motor-noise')!.outcome;
+    expect(run(2)).toMatchObject({ alt: 'blades' });
+    expect(run(3)).toMatchObject({ alt: 'higher' });
+    expect(outcomes({ ...bf({ motorNoise: 60, rpmFilter: false }), version: [3, 1, 5] })['bf-gyro-noise']).toMatchObject({ status: 'fired', alt: 'old' });
+  });
+  it('10 супутників із малим HDOP — норма з поясненням', () => {
+    expect(outcomes(ap({ gps: { sats: 10, hdop: 1.1, dropAt: null, jumpAt: null } }))['gps-quality']).toMatchObject({ status: 'ok', note: 'goodHdop' });
+  });
+  it('без датчика напруги немає й «батареї 0,7 В»', () => {
+    const ch = new Map<string, Channel>([['vbat', { id: 'vbat', unit: 'V', t: Float64Array.from([0, 1]), v: Float32Array.from([0.7, 0.8]), source: '' }]]);
+    dropDeadBattery(ch);
+    expect(ch.has('vbat')).toBe(false);
   });
   it('ARM і EV про ту саму подію не подвоюють озброєння', () => {
     const m = ap();

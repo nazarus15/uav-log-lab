@@ -1,3 +1,4 @@
+import { dropDeadBattery } from './series.ts';
 import type { BbSession, BbTable } from '../parsers/betaflight/blackbox.ts';
 import type { Channel, FlightEvent, FlightModel, ModeSpan, ParamValue } from './types.ts';
 
@@ -59,8 +60,11 @@ export function modelFromBetaflight(s: BbSession, fileName: string): FlightModel
   }
   if (s.main.columns.has('setpoint[3]')) main('throttle', '', 'setpoint[3]', 0.001);
   else add('throttle', '', 'rcCommand[3]', s.main, tMain, (x) => (x * hi - 1000) / 1000);
-  main('vbat', 'V', 'vbatLatest', 0.01);
-  main('current', 'A', 'amperageLatest', 0.01);
+  // До 4.0 напругу писали в десятих вольта, до 3.1 — сирим кодом АЦП (flightlog_fields_presenter.js, vbatADCToMillivolts)
+  const old = !!version && version[0] < 4, adc = !!version && (version[0] < 3 || (version[0] === 3 && version[1] < 1));
+  main('vbat', 'V', 'vbatLatest', adc ? (33 * 10 * (num('vbatscale') ?? 110)) / 4095 / 1000 : old ? 0.1 : 0.01);
+  if (!adc) main('current', 'A', 'amperageLatest', 0.01);
+  dropDeadBattery(channels);
   main('alt', 'm', 'baroAlt', 0.01);
   main('rssi', '%', 'rssi', 100 / 1023);
   const g = num('acc_1G') ?? 2048;

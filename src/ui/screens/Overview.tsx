@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fill, useI18n } from '../../i18n/index.ts';
 import { put, type FlightRecord } from '../../storage/db.ts';
 import { compareMetricsOf } from '../record.ts';
-import { Facts, Sign, Status, Trust, findingTitle, ruleText, toneOf } from '../bits.tsx';
+import { Facts, Sign, Status, Trust, findingTitle, gapHow, findingText, toneOf } from '../bits.tsx';
 import type { OpenLog } from '../store.ts';
 import { verdictOf } from '../verdict.ts';
 
@@ -42,7 +42,7 @@ export function Overview({ log }: { log: OpenLog }) {
           <ol className="top3">{fired.slice(0, 3).map((f) => {
             const o = f.outcome;
             if (o.status !== 'fired') return null;
-            const x = ruleText(d, f.rule);
+            const x = findingText(d, f);
             return (
               <li key={f.rule}>
                 <div className="top3-head"><Status tone={toneOf(o)} /><Trust level={o.confidence} /></div>
@@ -75,7 +75,7 @@ export function Overview({ log }: { log: OpenLog }) {
         </section>
         <section>
           <h2>{d.overview.missing}</h2>
-          {meta.gaps.length ? <ul className="gaps">{meta.gaps.map((g) => <li key={g}><b>{d.gaps[g].what}</b><span>{d.overview.enable}: {d.gaps[g].how}</span></li>)}</ul> : <p>{d.overview.missingNone}</p>}
+          {meta.gaps.length ? <ul className="gaps">{meta.gaps.map((g) => <li key={g}><b>{d.gaps[g].what}</b><span>{d.overview.enable}: {gapHow(d, g, meta.stack)}</span></li>)}</ul> : <p>{d.overview.missingNone}</p>}
           {meta.bits?.list.length ? <p className="muted">{fill(d.overview.bitmask, { value: meta.bits.value, list: meta.bits.list.join(', '), suggested: meta.bits.suggested })}</p> : null}
         </section>
       </div>
