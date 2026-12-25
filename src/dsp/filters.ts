@@ -6,6 +6,8 @@ export type FilterSpec =
   /** `dyn` — зріз ходить за газом; `hz` тоді лише значення на медіанному газі. */
   | { kind: 'pt1' | 'pt2' | 'pt3' | 'biquad'; hz: number; dyn?: { min: number; max: number; expo: number }; /** У скільки разів частіше за решту працює фільтр (LPF2 Betaflight). */ over?: number }
   | { kind: 'notch'; hz: number; q: number; track?: Track; weight?: number }
+  /** Dynamic notch Betaflight: `count` вузьких фільтрів самі шукають найбільші піки в межах min–max. `hz` — середина смуги, для підпису. */
+  | { kind: 'dynnotch'; hz: number; q: number; count: number; min: number; max: number }
   | { kind: 'apnotch'; hz: number; bw: number; att: number; track?: Track };
 
 /** Notch, що стежить за обертами або газом. `hz` — значення на медіанних обертах, лише для підпису. */
@@ -31,6 +33,63 @@ export interface Moment {
 /** dynLpfCutoffFreq() з sensors/gyro.c: зріз за газом. */
 export const dynCutoff = (x: number, min: number, max: number, expo: number): number =>
   expo > 0 ? min + (max - min) * (x * (1 - x) * (expo / 10) + x) : Math.max(x * (1 - (x * x) / 3) * 1.5 * max, min);
+
+const SDFT_SIZE = 72;
+
+/**
+ * Частоти dynamic notch за спектром миті `p`, уже після решти фільтрів: dynNotchProcess() з flight/dyn_notch_filter.c.
+ * Прошивка бачить спектр грубо (72 відліки), тому спершу огрублюємо його. Без виразного піка лишається попередня частота.
+ */
+export function dynCenters(p: ArrayLike<number>, df: number, f: Extract<FilterSpec, { kind: 'dynnotch' }>, rate: number, last: number[]): number[] {
+  const res = rate / Math.max(1, Math.floor(rate / 2 / f.max)) / SDFT_SIZE;
+  const a = Math.max(1, Math.round(f.min / res)), b = Math.min(SDFT_SIZE / 2 - 1, Math.round(f.max / res));
+  const v = new Float64Array(b + 2);
+  for (let i = a; i <= b; i++) {
+    for (let k = Math.max(1, Math.ceil((i - 2) * res / df)); k < p.length && k * df < (i + 2) * res; k++) {
+      // Форма вікна Ганна в частотній області
+      const x = (k * df) / res - i;
+      const h = Math.abs(x) < 1e-6 ? 1 : Math.abs(Math.abs(x) - 1) < 1e-6 ? 0.5 : Math.sin(Math.PI * x) / (Math.PI * x * (1 - x * x));
+      v[i]! += p[k]! * h * h;
+    }
+  }
+  const peaks: number[] = [];
+  let floor = 0;
+  for (let i = a; i <= b; i++) floor += v[i]!;
+  for (let i = a + 1; i < b; i++) if (v[i]! > v[i - 1]! && v[i]! > v[i + 1]!) peaks.push(i++);
+  const top = peaks.sort((x, y) => v[y]! - v[x]!).slice(0, f.count).sort((x, y) => x - y);
+  for (const i of top) floor -= 0.75 * v[i - 1]! + v[i]! + 0.75 * v[i + 1]!;
+  floor = (2 * floor) / (b - a - top.length + 1);
+  return last.map((hz, n) => {
+    const i = top[n];
+    if (i === undefined || v[i]! <= floor) return hz;
+    const den = 2 * (v[i - 1]! - 2 * v[i]! + v[i + 1]!);
+    return Math.min(f.max, Math.max(f.min, (i + (den ? (v[i - 1]! - v[i + 1]!) / den : 0)) * res));
+  });
+}
+
+/** dynNotchInit(): спершу notch стоять рівномірно по смузі. */
+const spread = (f: Extract<FilterSpec, { kind: 'dynnotch' }>): number[] => Array.from({ length: f.count }, (_, i) => ((i + 0.5) * (f.max - f.min)) / f.count + f.min);
+
+/** Фільтри кожної миті польоту по черзі. Dynamic notch бачить сигнал після решти фільтрів і памʼятає свої частоти. */
+function walk(filters: FilterSpec[], rate: number, moments: Moment[], df: number, each: (x: Moment, now: FilterSpec[]) => void): void {
+  const fixed = filters.filter((f) => f.kind !== 'dynnotch');
+  const dyn = filters.filter((f) => f.kind === 'dynnotch').map((f) => ({ f, at: spread(f) }));
+  const cos1 = dyn.length && moments.length ? cosines(moments[0]!.p.length, df, rate) : null;
+  for (const x of moments) {
+    const now = atMoment(fixed, rate, x);
+    if (cos1) {
+      const w = Float64Array.from(x.p);
+      shape(w, now, rate, cos1);
+      for (const s of dyn) {
+        s.at = dynCenters(w, df, s.f, rate, s.at);
+        now.push(...s.at.map((hz): FilterSpec => ({ kind: 'notch', hz, q: s.f.q })));
+      }
+    }
+    each(x, now);
+  }
+}
+
+const cosines = (n: number, df: number, rate: number): Float64Array => Float64Array.from({ length: n }, (_, k) => Math.cos((2 * Math.PI * k * df) / rate));
 
 /** Фільтри з частотами саме цієї миті. */
 export function atMoment(filters: FilterSpec[], rate: number, x: Pick<Moment, 'motors' | 'throttle'>): FilterSpec[] {
@@ -105,7 +164,8 @@ export function transfer(f: FilterSpec, rate: number): Tf[] {
       const lost = (1 - (f.weight ?? 1)) * al;
       return [biquad(1 + lost, -2 * cs, 1 - lost, 1 + al, -2 * cs, 1 - al)];
     }
-    default: {
+    case 'dynnotch': return []; // частоти зʼявляються лише в walk()
+    case 'apnotch': {
       if (f.hz <= f.bw / 2) return [];
       // calculate_A_and_Q(): Q за октавами між нижнім краєм смуги та центром, A — за ослабленням
       const oct = Math.log2(f.hz / (f.hz - f.bw / 2)) * 2;
@@ -131,9 +191,12 @@ export function respond(tf: Tf[], hz: number, rate: number): Response {
 }
 
 /** Фазова затримка ланцюга на низькій частоті, мс: саме вона псує відгук. З `moments` — середня за політ. */
-export function delayMs(filters: FilterSpec[], rate: number, atHz = 15, moments: Pick<Moment, 'motors' | 'throttle'>[] = []): number {
+export function delayMs(filters: FilterSpec[], rate: number, atHz = 15, moments: Moment[] = [], df = 0): number {
   const one = (list: FilterSpec[]): number => list.reduce((d, f) => d - respond(transfer(f, rate), atHz, rate).phase / (2 * Math.PI * atHz), 0) * 1000;
-  return moments.length ? moments.reduce((d, x) => d + one(atMoment(filters, rate, x)), 0) / moments.length : one(filters);
+  if (!moments.length) return one(filters);
+  let sum = 0;
+  walk(filters, rate, moments, df, (_, now) => (sum += one(now)));
+  return sum / moments.length;
 }
 
 /** Добротність notch за центром і зрізом, як filterGetNotchQ(). */
@@ -158,18 +221,18 @@ function shape(out: Float64Array, filters: FilterSpec[], rate: number, cos1: Flo
  */
 export function applyToPsd(p: ArrayLike<number>, df: number, filters: FilterSpec[], rate: number, moments: Moment[] = []): Float64Array {
   const n = p.length;
-  const cos1 = Float64Array.from({ length: n }, (_, k) => Math.cos((2 * Math.PI * k * df) / rate));
+  const cos1 = cosines(n, df, rate);
   if (!moments.length) {
     const out = Float64Array.from(p);
     shape(out, filters, rate, cos1);
     return out;
   }
   const before = new Float64Array(n), after = new Float64Array(n);
-  for (const x of moments) {
+  walk(filters, rate, moments, df, (x, now) => {
     const w = Float64Array.from(x.p);
     for (let k = 0; k < n; k++) before[k]! += w[k]!;
-    shape(w, atMoment(filters, rate, x), rate, cos1);
+    shape(w, now, rate, cos1);
     for (let k = 0; k < n; k++) after[k]! += w[k]!;
-  }
+  });
   return Float64Array.from(p, (v, k) => (before[k]! > 0 ? (v * after[k]!) / before[k]! : v));
 }

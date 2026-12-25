@@ -14,6 +14,9 @@
 .report .item.warning{border-color:#d99400}
 .report .human{white-space:pre-wrap;min-height:1.5em}
 .report .synthetic{border:1px solid #a87400;padding:6px 10px}
+.report h2,.report h3{break-after:avoid}
+.report tr{break-inside:avoid}
+.report thead{display:table-header-group}
 .report figure{margin:14px 0;break-inside:avoid}
 .report figcaption{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
 .report svg{width:100%;height:auto;display:block}

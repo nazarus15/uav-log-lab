@@ -61,6 +61,14 @@ export function Vibration({ log }: { log: OpenLog }) {
   );
 }
 
+/** Число в межах. Поза ними значення не діє, і це видно: симулятор не рахує фільтр, якого не буває. */
+function Num({ value, min, max, step, onChange }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const good = (x: string): boolean => x !== '' && Number(x) >= min && Number(x) <= max;
+  const bad = text !== null && !good(text);
+  return <><input type="number" min={min} max={max} step={step} value={text ?? value} aria-invalid={bad} onChange={(e) => { const x = e.target.value; setText(good(x) ? null : x); if (good(x)) onChange(Number(x)); }} onBlur={() => setText(null)} />{bad ? <small className="bad-text">{min}–{max}</small> : null}</>;
+}
+
 const KINDS = ['pt1', 'pt2', 'pt3', 'biquad', 'notch'] as const;
 
 function Simulator({ s, board, rate, measured, fmax, dynNotch }: { dynNotch: boolean; s: AxisSpectrum; board: FilterSpec[]; rate: number; measured: number | null; fmax: number }) {
@@ -71,7 +79,7 @@ function Simulator({ s, board, rate, measured, fmax, dynNotch }: { dynNotch: boo
     if (!pre) return null;
     const run = (f: FilterSpec[]): { psd: { df: number; p: Float64Array; windows: number }; delay: number; noise: number } => {
       const psd = { df: pre.df, p: applyToPsd(pre.p, pre.df, f, rate, s.moments), windows: pre.windows };
-      return { psd, delay: delayMs(f, rate, 15, s.moments), noise: bandRms(psd, 60, s.rate / 2) };
+      return { psd, delay: delayMs(f, rate, 15, s.moments, pre.df), noise: bandRms(psd, 60, s.rate / 2) };
     };
     return { now: run(board), next: run(list) };
   }, [pre, board, list, rate, s.rate, s.moments]);
@@ -79,7 +87,7 @@ function Simulator({ s, board, rate, measured, fmax, dynNotch }: { dynNotch: boo
   const set = (i: number, f: FilterSpec): void => setList(list.map((x, k) => (k === i ? f : x)));
   const pristine = list === board;
   /** Фільтр, що ходить за обертами або газом: його частота — не число, а правило. */
-  const live = (f: FilterSpec): string => ('track' in f && f.track ? fill(f.track.by === 'throttle' ? d.vib.byThrottle : d.vib.byRpm, { n: f.track.order }) : 'dyn' in f && f.dyn ? `${num(f.dyn.min)}–${num(f.dyn.max)} ${unit('Hz')}` : '');
+  const live = (f: FilterSpec): string => (f.kind === 'dynnotch' ? `${d.vib.seeks} ${num(f.min)}–${num(f.max)} ${unit('Hz')}` : 'track' in f && f.track ? fill(f.track.by === 'throttle' ? d.vib.byThrottle : d.vib.byRpm, { n: f.track.order }) : 'dyn' in f && f.dyn ? `${num(f.dyn.min)}–${num(f.dyn.max)} ${unit('Hz')}` : '');
   return (
     <section className="sim">
       <h2>{d.vib.sim}</h2>
@@ -92,14 +100,15 @@ function Simulator({ s, board, rate, measured, fmax, dynNotch }: { dynNotch: boo
                 const upd = (n: FilterSpec): void => set(i, n);
                 return (
                   <div key={i} className="filter">
-                    <label>{d.vib.type}<select value={f.kind} disabled={f.kind === 'apnotch'} onChange={(e) => {
+                    <label>{d.vib.type}<select value={f.kind} disabled={f.kind === 'apnotch' || f.kind === 'dynnotch'} onChange={(e) => {
                       const kind = e.target.value as (typeof KINDS)[number];
                       upd(kind === 'notch' ? { kind, hz: Math.round(f.hz), q: 5 } : { kind, hz: Math.round(f.hz) });
-                    }}>{f.kind === 'apnotch' ? <option value="apnotch">notch</option> : KINDS.map((k) => <option key={k} value={k}>{k === 'biquad' ? 'BIQUAD' : k === 'notch' ? 'notch' : k.toUpperCase()}</option>)}</select></label>
-                    <label>{d.vib.cutoff}{live(f) ? '' : ', '}{live(f) ? <output>{live(f)}</output> : <>{unit('Hz')}<input type="number" min={5} max={Math.floor(rate / 2) - 1} step={5} value={Math.round(f.hz)} onChange={(e) => { const hz = Number(e.target.value); if (hz >= 1) upd({ ...f, hz }); }} /></>}</label>
-                    {f.kind === 'notch' ? <label>{d.vib.q}<input type="number" min={0.5} max={20} step={0.5} value={f.q} onChange={(e) => { const q = Number(e.target.value); if (q > 0) upd({ ...f, q }); }} /></label> : null}
-                    {f.kind === 'apnotch' ? <label>{d.vib.bw}, {unit('Hz')}<input type="number" min={5} max={250} step={5} value={Math.round(f.bw)} onChange={(e) => { const bw = Number(e.target.value); if (bw > 0) upd({ ...f, bw }); }} /></label> : null}
-                    {live(f) ? <button type="button" className="small" onClick={() => upd('track' in f && f.track ? ({ ...f, hz: Math.round(f.hz), track: undefined } as FilterSpec) : ({ kind: f.kind, hz: Math.round(f.hz) } as FilterSpec))}>{d.vib.freeze}</button> : null}
+                    }}>{f.kind === 'apnotch' ? <option value="apnotch">notch</option> : f.kind === 'dynnotch' ? <option value="dynnotch">dynamic notch</option> : KINDS.map((k) => <option key={k} value={k}>{k === 'biquad' ? 'BIQUAD' : k === 'notch' ? 'notch' : k.toUpperCase()}</option>)}</select></label>
+                    <label>{d.vib.cutoff}{live(f) ? '' : ', '}{live(f) ? <output>{live(f)}</output> : <>{unit('Hz')}<Num value={Math.round(f.hz)} min={5} max={Math.floor(rate / 2) - 1} step={5} onChange={(hz) => upd({ ...f, hz })} /></>}</label>
+                    {f.kind === 'notch' || f.kind === 'dynnotch' ? <label>{d.vib.q}<Num value={Math.round(f.q * 100) / 100} min={0.5} max={20} step={0.5} onChange={(q) => upd({ ...f, q })} /></label> : null}
+                    {f.kind === 'dynnotch' ? <label>{d.vib.count}<Num value={f.count} min={1} max={5} step={1} onChange={(count) => upd({ ...f, count: Math.round(count) })} /></label> : null}
+                    {f.kind === 'apnotch' ? <label>{d.vib.bw}, {unit('Hz')}<Num value={Math.round(f.bw)} min={5} max={250} step={5} onChange={(bw) => upd({ ...f, bw })} /></label> : null}
+                    {live(f) && f.kind !== 'dynnotch' ? <button type="button" className="small" onClick={() => upd('track' in f && f.track ? ({ ...f, hz: Math.round(f.hz), track: undefined } as FilterSpec) : ({ kind: f.kind, hz: Math.round(f.hz) } as FilterSpec))}>{d.vib.freeze}</button> : null}
                     <button type="button" className="small" onClick={() => setList(list.filter((_, k) => k !== i))}>{d.vib.removeFilter}</button>
                   </div>
                 );

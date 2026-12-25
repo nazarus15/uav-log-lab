@@ -95,7 +95,7 @@ export function makeBetaflight(partial: Partial<BfScenario> = {}): SynthLog<BfSc
     ['ff_weight', '120,125,120'],
     ['gyro_lpf1_type', '0'], ['gyro_lpf1_static_hz', '250'], ['gyro_lpf1_dyn_hz', '0,0'],
     ['gyro_lpf2_type', '0'], ['gyro_lpf2_static_hz', '500'],
-    ['dyn_notch_max_hz', '600'], ['dyn_notch_count', s.rpmFilter ? '3' : '0'], ['dyn_notch_q', '300'], ['dyn_notch_min_hz', '100'],
+    ['dyn_notch_max_hz', '600'], ['dyn_notch_count', '0'], ['dyn_notch_q', '300'], ['dyn_notch_min_hz', '100'],
     ['dshot_bidir', s.erpm ? '1' : '0'], ['motor_poles', String(craft.poles)],
     ['rpm_filter_harmonics', s.rpmFilter ? '3' : '0'], ['rpm_filter_weights', '100,100,100'], ['rpm_filter_q', '500'], ['rpm_filter_min_hz', '100'],
     ['motor_pwm_protocol', '6'], ['motor_idle', '550'],

@@ -145,7 +145,7 @@ export function analyze(m: FlightModel, range: Range | null, profile: CraftProfi
     range: r, air, airSeconds, hoverThrottle, spectra,
     dterm: { rate: m.channels.has('pidD.roll') ? sampleRate(m.channels.get('pidD.roll')!) : 0, roll: dSpec('roll'), pitch: dSpec('pitch') },
     steps, tracking, motors: motorReport(m, r, air), power: powerReport(m, r, air, hoverThrottle, profile),
-    filters, filterRate, filterDelayMs: filters.length ? delayMs(filters, filterRate, 15, spectra[0]!.moments) : null, measuredDelayMs: measured, medianMotorHz: med,
+    filters, filterRate, filterDelayMs: filters.length ? delayMs(filters, filterRate, 15, spectra[0]!.moments, spectra[0]!.pre?.df) : null, measuredDelayMs: measured, medianMotorHz: med,
   };
   onProgress?.(1);
   return out;
@@ -374,6 +374,12 @@ export function boardFilters(m: FlightModel, motorHz: number | null, hover: numb
         const weight = (paramAt(m, 'rpm_filter_weights', h - 1) ?? 100) / 100;
         if (weight > 0) out.push({ kind: 'notch', hz: motorHz * h, q: (param(m, 'rpm_filter_q') ?? 500) / 100, track: { by: 'motors', order: h, minHz, fadeHz, weight } });
       }
+    }
+    // dynNotchInit(): за циклу, повільнішого за 2 кГц, фільтр не працює
+    const loop = 1e6 / (((param(m, 'looptime') ?? 125) || 125) * (param(m, 'pid_process_denom') || 1));
+    if (p('dyn_notch_count') > 0 && loop >= 2000) {
+      const min = param(m, 'dyn_notch_min_hz') ?? 100, max = Math.min(loop / 2, Math.max(min, param(m, 'dyn_notch_max_hz') ?? 600));
+      out.push({ kind: 'dynnotch', hz: (min + max) / 2, q: (param(m, 'dyn_notch_q') ?? 300) / 100, count: p('dyn_notch_count'), min, max });
     }
   } else {
     if (p('INS_GYRO_FILTER') > 0) out.push({ kind: 'biquad', hz: p('INS_GYRO_FILTER') });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyze, boardFilters } from '../src/dsp/analyze.ts';
-import { applyToPsd, atMoment, delayMs, respond, transfer } from '../src/dsp/filters.ts';
+import { applyToPsd, atMoment, delayMs, dynCenters, respond, transfer } from '../src/dsp/filters.ts';
 import { ap, bf } from './helpers.ts';
 
 describe('симулятор фільтрів', () => {
@@ -38,6 +38,17 @@ describe('симулятор фільтрів', () => {
     err.sort((p, q) => p - q);
     expect(err.length).toBeGreaterThan(20);
     expect(err[Math.floor(err.length / 2)]!).toBeLessThan(1.5);
+  });
+  it('dynamic notch знаходить пік, стежить за ним і лишається на місці, коли піка немає', () => {
+    const df = 4, p = (hz: number): Float32Array => Float32Array.from({ length: 257 }, (_, k) => 1e-3 + (hz ? 100 * Math.exp(-(((k * df - hz) / 6) ** 2)) : 0));
+    const f = { kind: 'dynnotch', hz: 350, q: 3, count: 1, min: 100, max: 600 } as const;
+    expect(Math.abs(dynCenters(p(180), df, f, 8000, [350])[0]! - 180)).toBeLessThan(6);
+    expect(Math.abs(dynCenters(p(310), df, f, 8000, [180])[0]! - 310)).toBeLessThan(6);
+    expect(dynCenters(p(0), df, f, 8000, [310])).toEqual([310]);
+    const x = [{ p: p(180), motors: [], throttle: 0.4 }];
+    const out = applyToPsd(x[0]!.p, df, [f], 8000, x);
+    expect(10 * Math.log10(out[45]! / x[0]!.p[45]!)).toBeLessThan(-15);
+    expect(delayMs([f], 8000, 15, x, df)).toBeGreaterThan(0.1);
   });
   it('без моментів сталий фільтр рахується як раніше', () => {
     const p = applyToPsd([1, 1, 1, 1], 50, [{ kind: 'pt1', hz: 100 }], 8000);

@@ -38,7 +38,8 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
     const data = pick(...ids);
     return data.length ? <SvgPlot title={label} unit={unit} x={range} time lines={toLines(data, (id) => names?.[id] ?? channel(id), (_, i) => i + 1, scale)} marks={marks} /> : null;
   };
-  const changed = meta.params.filter(([n, p]) => { const def = p.def ?? (isKnown(n) && PARAMS[n].stack === meta.stack ? PARAMS[n].def : ''); return isKnown(n) && String(def) !== '' && String(def) !== String(p.value); });
+  const defOf = (n: string, p: { def?: unknown }): string => String(p.def ?? (isKnown(n) && PARAMS[n].stack === meta.stack ? PARAMS[n].def : ''));
+  const changed = meta.params.filter(([n, p]) => { const def = defOf(n, p); return isKnown(n) && String(def) !== '' && String(def) !== String(p.value); });
   const p = a.power;
   return (
     <article className="report">
@@ -47,7 +48,7 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
       {synthetic ? <p className="synthetic">{d.report.synthetic}</p> : null}
       <p className="verdict-line">{d.overview.verdict[v.id]}</p>
       <p>{fill(d.overview.verdictText[v.id], { c: v.c, w: v.w, ok: v.ok })}{v.id === 'clear' && !v.no ? '' : ` ${fill(d.report.checked, { ok: v.ok, no: v.no })}`}</p>
-      <h2>{d.report.conclusion}</h2><p className="human">{fields.conclusion || d.report.empty}</p>
+      {fields.conclusion ? <><h2>{d.report.conclusion}</h2><p className="human">{fields.conclusion}</p></> : null}
       <h2>{d.report.data}</h2>
       <table><tbody>
         {([
@@ -82,10 +83,10 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
       {chart(series.filter((s) => s.id.startsWith('motor.')).map((s) => s.id), d.pid.motors, '%')}
       {chart(['gps.sats'], d.nav.gps, '')}
       {chart(['ekf.vel', 'ekf.pos', 'ekf.hgt', 'ekf.mag'], d.nav.ekf, '')}
-      <h2>{d.report.done}</h2><p className="human">{fields.done || d.report.empty}</p>
-      <h2>{d.report.next}</h2><p className="human">{fields.next || d.report.empty}</p>
+      {fields.done ? <><h2>{d.report.done}</h2><p className="human">{fields.done}</p></> : null}
+      {fields.next ? <><h2>{d.report.next}</h2><p className="human">{fields.next}</p></> : null}
       {meta.gaps.length ? <><h2>{d.report.limits}</h2><ul>{meta.gaps.map((g) => <li key={g}>{d.gaps[g].what}. {gapHow(d, g, meta.stack)}</li>)}</ul></> : null}
-      {changed.length ? <><h2>{d.report.params}</h2><table><tbody>{changed.slice(0, 40).map(([n, x]) => <tr key={n}><th scope="row">{n}</th><td>{String(x.value)}</td></tr>)}</tbody></table></> : null}
+      {changed.length ? <><h2>{d.report.params}</h2><table><thead><tr><th scope="col">{d.report.nameCol}</th><th scope="col">{d.report.nowCol}</th><th scope="col">{d.report.defCol}</th></tr></thead><tbody>{changed.slice(0, 40).map(([n, x]) => <tr key={n}><th scope="row">{n}</th><td>{String(x.value)}</td><td>{defOf(n, x)}</td></tr>)}</tbody></table></> : null}
       <p className="note">{fill(d.report.generated, { date })}</p>
     </article>
   );
