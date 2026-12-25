@@ -60,7 +60,7 @@ export function Overview({ log }: { log: OpenLog }) {
         <section>
           <h2>{d.overview.craft}</h2>
           <Facts rows={[
-            [d.overview.craft, meta.craft || d.overview.unknown, meta.frame || undefined],
+            [d.overview.craft, meta.craft || d.overview.unknown, /^\d+ motors$/.test(meta.frame) ? fill(d.overview.motorsN, { n: parseInt(meta.frame) }) : meta.frame || undefined],
             [d.overview.firmware, meta.firmware || d.overview.unknown],
             [d.overview.board, meta.board || d.overview.unknown],
             [d.overview.duration, time(meta.duration), fill(d.overview.inAir, { t: time(airTotal) })],
@@ -75,7 +75,7 @@ export function Overview({ log }: { log: OpenLog }) {
         </section>
         <section>
           <h2>{d.overview.missing}</h2>
-          {meta.gaps.length ? <ul className="gaps">{meta.gaps.map((g) => <li key={g}><b>{d.gaps[g].what}</b><span>{d.overview.enable}: {gapHow(d, g, meta.stack)}</span></li>)}</ul> : <p>{d.overview.missingNone}</p>}
+          {meta.gaps.length ? <ul className="gaps">{meta.gaps.map((g) => <li key={g}><b>{d.gaps[g].what}</b><span>{d.overview.enable}: {gapHow(d, g, meta.stack, meta.oldFirmware)}</span></li>)}</ul> : <p>{d.overview.missingNone}</p>}
           {meta.bits?.list.length ? <p className="muted">{fill(d.overview.bitmask, { value: meta.bits.value, list: meta.bits.list.join(', '), suggested: meta.bits.suggested })}</p> : null}
         </section>
       </div>

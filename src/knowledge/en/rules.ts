@@ -30,6 +30,23 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     why: { several: 'At least two values exceeded the limit, which is how the EKF failsafe is defined.', one: 'One value exceeded the limit. That alone does not trigger the failsafe, but the sensor needs a check.' },
     causes: ['Power wires disturb the compass', 'GPS reports a wrong position', 'Vibration spoils speed and height estimates', 'Prop wash blows on the barometer'],
     checks: ['See which value rose: it points at the sensor', 'Magnetic: compare the compass field with current on the Navigation tab', 'Velocity or position: check HDOP and satellites at that moment', 'Height: check vibration and the foam over the barometer'],
+    alt: {
+      gps: {
+        means: 'Velocity or position differs most: GPS says one thing, gyro and accelerometer another. When two values stay above the limit for over a second, the failsafe triggers.',
+        causes: ['GPS reports a wrong position or lost satellites', 'Vibration spoils the speed estimate', 'Compass is off, so the EKF misjudges where the craft moves'],
+        checks: ['Look at HDOP and satellites at that moment on the Navigation tab', 'Check vibration: above 30 m/s² it spoils the speed estimate', 'Compare the compass field with current'],
+      },
+      mag: {
+        means: 'The compass differs most: its north does not match craft motion. The EKF may switch lanes or reject the compass.',
+        causes: ['Power wires or battery next to the compass', 'Compass not calibrated after a rebuild', 'Metal or a magnet near the takeoff spot'],
+        checks: ['Compare the compass field with current on the Navigation tab', 'Check for metal near the takeoff spot', 'Calibrate the compass under open sky', 'Move the compass away from power wires'],
+      },
+      height: {
+        means: 'Altitude differs most: the barometer disagrees with the accelerometer. The craft may suddenly drop or climb.',
+        causes: ['Vibration spoils vertical acceleration', 'Prop wash blows on the barometer', 'Light reaches the barometer'],
+        checks: ['Check vibration on the Z axis', 'Check the foam over the barometer', 'Compare barometer and GPS altitude at that moment'],
+      },
+    },
   },
   'ap-ekf-failsafe': {
     title: 'EKF error or failsafe',

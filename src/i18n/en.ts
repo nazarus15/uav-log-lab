@@ -47,6 +47,7 @@ export const en: Dict = {
   confidence: { label: 'Confidence', high: 'high', medium: 'medium', low: 'low' },
   groups: { vibration: 'Vibration', control: 'Control', power: 'Power', navigation: 'Navigation', radio: 'Radio link', system: 'System' },
   overview: {
+    motorsN: '{n} motors',
     verdict: { critical: 'Do not fly until this is resolved', warning: 'Check first, then fly', clear: 'No obvious problems found', blind: 'Too little data to conclude' },
     verdictText: {
       critical: 'Critical findings: {c}, warnings: {w}.', warning: 'No critical findings, warnings: {w}.',
@@ -59,15 +60,15 @@ export const en: Dict = {
     save: 'Add to journal', saved: 'Saved to journal', saveError: 'The browser refused to save: storage may be off in a private window.', details: 'Details',
   },
   gaps: {
-    apFastImu: { what: 'No fast IMU: a spectrum is impossible', how: 'INS_LOG_BAT_MASK = 1, INS_LOG_BAT_OPT = 4, reboot and repeat the flight.' },
-    apLowGyroOnly: { what: 'The gyro is logged slowly: motor noise cannot be judged from it', how: 'INS_LOG_BAT_MASK = 1, INS_LOG_BAT_OPT = 4. A slow IMU is blind above its Nyquist frequency.' },
+    apFastImu: { what: 'No fast IMU: a spectrum is impossible', how: 'INS_LOG_BAT_MASK = 1, INS_LOG_BAT_OPT = 4, reboot and repeat the flight.', old: 'INS_LOG_BAT_MASK = 1, reboot and repeat the flight. This firmware records the signal before filters.' },
+    apLowGyroOnly: { what: 'The gyro is logged slowly: motor noise cannot be judged from it', how: 'INS_LOG_BAT_MASK = 1, INS_LOG_BAT_OPT = 4. A slow IMU is blind above its Nyquist frequency.', old: 'INS_LOG_BAT_MASK = 1, reboot and repeat the flight. This firmware records the signal before filters.' },
     apSlowRate: { what: 'Command and gyro were logged slowly: PID response cannot be computed', how: 'Add bit 0 (ATTITUDE_FAST) to LOG_BITMASK.' },
     apPid: { what: 'No PID terms', how: 'Add bit 12 (PID) to LOG_BITMASK.' },
-    apRpm: { what: 'No motor speed: motor noise is estimated from throttle', how: 'Enable bidirectional DShot or ESC telemetry.' },
+    apRpm: { what: 'No motor speed', how: 'Enable bidirectional DShot or ESC telemetry. Without it the link between noise and motors is only an estimate.', old: 'ESC telemetry is needed. Bidirectional DShot came in newer firmware.' },
     mag: { what: 'No compass data', how: 'Add bit 13 (COMPASS) to LOG_BITMASK.' },
     bfRate: { what: 'Logging rate is too low for noise analysis', how: 'Set blackbox_sample_rate to 1/2 or 1/1 to get at least 1–2 kHz.' },
     bfRaw: { what: 'No gyro before filters', how: 'In Betaflight 4.5+ enable the Unfiltered Gyro field on the Blackbox tab; in older versions set debug_mode = GYRO_SCALED.' },
-    bfRpm: { what: 'No eRPM: motor noise is estimated from throttle', how: 'Enable Bidirectional DShot if the ESC firmware supports it, and the RPM field in Blackbox.' },
+    bfRpm: { what: 'No motor speed', how: 'Enable Bidirectional DShot if the ESC firmware supports it, and the RPM field in Blackbox. Without it the link between noise and motors is only an estimate.' },
     motors: { what: 'No motor outputs', how: 'Add bit 10 (RCOUT) to LOG_BITMASK.', bf: 'Enable the Motors field on the Blackbox tab.' },
     battery: { what: 'No battery voltage', how: 'Check BATT_MONITOR.', bf: 'Check the voltage source on the Power & Battery tab.' },
     current: { what: 'No current: resistance and consumption cannot be computed', how: 'A current sensor on the ESC or power module is needed.' },

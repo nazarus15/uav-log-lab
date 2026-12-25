@@ -94,7 +94,8 @@ export function Facts({ rows }: { rows: [ReactNode, ReactNode, ReactNode?][] }) 
 }
 
 /** Як увімкнути відсутні дані: порада саме для цієї прошивки. */
-export const gapHow = (d: Dict, g: GapId, stack: Stack): string => {
-  const x: { how: string; bf?: string } = d.gaps[g];
+export const gapHow = (d: Dict, g: GapId, stack: Stack, old = false): string => {
+  const x: { how: string; bf?: string; old?: string } = d.gaps[g];
+  if (old && x.old) return x.old;
   return stack === 'betaflight' ? (x.bf ?? x.how) : x.how;
 };

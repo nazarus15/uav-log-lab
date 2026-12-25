@@ -18,6 +18,8 @@ export type Meta = Omit<FlightModel, 'channels' | 'highRate' | 'params'> & {
   params: [string, ParamValue][];
   channels: ChannelInfo[];
   gaps: GapId[];
+  /** ArduPilot до 4.2: частини порад там ще немає. */
+  oldFirmware: boolean;
   bits: { list: string[]; value: number; suggested: number } | null;
   air: Range[];
 };

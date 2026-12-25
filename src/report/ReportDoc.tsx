@@ -85,7 +85,7 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
       {chart(['ekf.vel', 'ekf.pos', 'ekf.hgt', 'ekf.mag'], d.nav.ekf, '')}
       {fields.done ? <><h2>{d.report.done}</h2><p className="human">{fields.done}</p></> : null}
       {fields.next ? <><h2>{d.report.next}</h2><p className="human">{fields.next}</p></> : null}
-      {meta.gaps.length ? <><h2>{d.report.limits}</h2><ul>{meta.gaps.map((g) => <li key={g}>{d.gaps[g].what}. {gapHow(d, g, meta.stack)}</li>)}</ul></> : null}
+      {meta.gaps.length ? <><h2>{d.report.limits}</h2><ul>{meta.gaps.map((g) => <li key={g}>{d.gaps[g].what}. {gapHow(d, g, meta.stack, meta.oldFirmware)}</li>)}</ul></> : null}
       {changed.length ? <><h2>{d.report.params}</h2><table><thead><tr><th scope="col">{d.report.nameCol}</th><th scope="col">{d.report.nowCol}</th><th scope="col">{d.report.defCol}</th></tr></thead><tbody>{changed.slice(0, 40).map(([n, x]) => <tr key={n}><th scope="row">{n}</th><td>{String(x.value)}</td><td>{defOf(n, x)}</td></tr>)}</tbody></table></> : null}
       <p className="note">{fill(d.report.generated, { date })}</p>
     </article>

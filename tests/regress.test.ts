@@ -10,6 +10,10 @@ import { openModel } from '../src/workers/open.ts';
 import { beyond } from '../src/rules/types.ts';
 import { dropDeadBattery, sampleRate } from '../src/model/series.ts';
 import { makeArduPilot } from '../src/synth/ardupilot.ts';
+import { readdirSync, readFileSync } from 'node:fs';
+import type { RuleText } from '../src/knowledge/types.ts';
+import { rules as uk } from '../src/knowledge/uk/rules.ts';
+import { rules as en } from '../src/knowledge/en/rules.ts';
 import { ap, bf, mark4, outcomes } from './helpers.ts';
 
 /** Випадки, знайдені на справжніх логах: кожен колись давав хибний висновок. */
@@ -69,6 +73,25 @@ describe('хибні тривоги зі справжніх логів', () => {
     expect(run(2)).toMatchObject({ alt: 'blades' });
     expect(run(3)).toMatchObject({ alt: 'higher' });
     expect(outcomes({ ...bf({ motorNoise: 60, rpmFilter: false }), version: [3, 1, 5] })['bf-gyro-noise']).toMatchObject({ status: 'fired', alt: 'old' });
+  });
+  it('EKF: перевірка починається з датчика, що розходиться найбільше', () => {
+    const top = (id: string) => {
+      const m = ap();
+      const c = m.channels.get(id)!;
+      m.channels.set(id, { ...c, v: c.v.map((x, i) => (i > 200 && i < 300 ? 1.6 : x)) });
+      return outcomes(m)['ap-ekf-variance'];
+    };
+    expect(top('ekf.mag')).toMatchObject({ status: 'fired', alt: 'mag' });
+    expect(top('ekf.pos')).toMatchObject({ status: 'fired', alt: 'gps' });
+    expect(top('ekf.hgt')).toMatchObject({ status: 'fired', alt: 'height' });
+  });
+  it('кожен варіант тексту (alt), який ставить правило, існує обома мовами', () => {
+    const dir = new URL('../src/rules/', import.meta.url);
+    const texts = [uk, en] as Record<string, RuleText>[];
+    const want: Record<string, string[]> = { 'ap-ekf-variance': ['gps', 'mag', 'height'], 'motor-noise': ['blades', 'higher'], 'ap-vibration': ['plane'], 'bf-gyro-noise': ['old'], 'ap-board-voltage': ['low'] };
+    const uses = readdirSync(dir).filter((f) => f !== 'types.ts' && /\balt: /.test(readFileSync(new URL(f, dir), 'utf8'))).map((f) => f.slice(0, -3));
+    expect(uses.sort()).toEqual(Object.keys(want).sort());
+    for (const t of texts) for (const [id, keys] of Object.entries(want)) expect(Object.keys(t[id]!.alt!).sort()).toEqual([...keys].sort());
   });
   it('10 супутників із малим HDOP — норма з поясненням', () => {
     expect(outcomes(ap({ gps: { sats: 10, hdop: 1.1, dropAt: null, jumpAt: null } }))['gps-quality']).toMatchObject({ status: 'ok', note: 'goodHdop' });

@@ -1,5 +1,6 @@
 import { analyze } from '../dsp/analyze.ts';
 import { envelope } from '../model/envelope.ts';
+import { older } from '../model/types.ts';
 import { gapsOf, missingBits } from '../model/gaps.ts';
 import { airborne, resample, sampleRate, stats, slice, within } from '../model/series.ts';
 import type { FlightModel } from '../model/types.ts';
@@ -20,7 +21,7 @@ function meta(m: FlightModel): Meta {
   const { channels, highRate, params, ...rest } = m;
   void highRate; // швидкі відліки лишаються у воркері
   return {
-    ...rest, params: [...params], gaps: gapsOf(m), bits: missingBits(m), air: airborne(m),
+    ...rest, params: [...params], gaps: gapsOf(m), oldFirmware: m.stack === 'ardupilot' && older(m, 4, 2), bits: missingBits(m), air: airborne(m),
     channels: [...channels.values()].map((c) => ({ id: c.id, unit: c.unit, source: c.source, count: c.t.length, rate: sampleRate(c) })),
   };
 }
