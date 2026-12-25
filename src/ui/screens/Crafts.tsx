@@ -63,10 +63,22 @@ export function Crafts() {
   );
 }
 
-/** Проміжний стан вводу («1» на шляху до «14») не зберігаємо, якщо він поза межами. */
+/** Проміжний стан вводу («1» на шляху до «14») не зберігаємо, якщо він поза межами; після виходу з поля вертаємо чинне число й кажемо чому. */
 function NumberField({ label, value, min, max, onSave }: { label: string; value: number; min: number; max: number; onSave: (v: number) => void }) {
+  const { d } = useI18n();
   const [text, setText] = useState(String(value));
-  const n = Number(text);
-  const good = text !== '' && Number.isInteger(n) && n >= min && n <= max;
-  return <label>{label}<input inputMode="numeric" value={text} aria-invalid={!good} onChange={(e) => { setText(e.target.value); const v = Number(e.target.value); if (e.target.value !== '' && Number.isInteger(v) && v >= min && v <= max) onSave(v); }} onBlur={() => !good && setText(String(value))} /><small>{min}–{max}</small></label>;
+  const [refused, setRefused] = useState(false);
+  const valid = (x: string): boolean => x !== '' && Number.isInteger(Number(x)) && Number(x) >= min && Number(x) <= max;
+  const good = valid(text);
+  const change = (x: string): void => {
+    setText(x);
+    setRefused(false);
+    if (valid(x)) onSave(Number(x));
+  };
+  const leave = (): void => {
+    if (good) return;
+    setText(String(value));
+    setRefused(true);
+  };
+  return <label>{label}<input inputMode="numeric" value={text} aria-invalid={!good} onChange={(e) => change(e.target.value)} onBlur={leave} /><small className={good && !refused ? '' : 'bad-text'} aria-live="polite">{good && !refused ? `${min}–${max}` : fill(d.crafts.range, { a: min, b: max, v: value })}</small></label>;
 }

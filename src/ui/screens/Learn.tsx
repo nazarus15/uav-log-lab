@@ -107,8 +107,11 @@ export function Learn({ sub }: { sub: string }) {
 
 const shuffle = <T,>(x: T[]): T[] => x.map((v) => ({ v, k: Math.random() })).sort((a, b) => a.k - b.k).map((o) => o.v);
 
+/** Варіант, який без цього каналу неможливо перевірити, не пропонуємо. */
+const NEEDS: Record<string, string> = { 'ap-mag-interference': 'mag.field', 'gps-jump': 'pos.n' };
+
 function Quiz() {
-  const { d, channel } = useI18n();
+  const { d, channel, time } = useI18n();
   const [order, setOrder] = useState(() => shuffle(QUIZ));
   const [n, setN] = useState(0);
   const [pick, setPick] = useState<string | null>(null);
@@ -117,9 +120,9 @@ function Quiz() {
   const e = CATALOG[id] as { answer: string };
   const s = useSample(id);
   const options = useMemo(() => {
-    const others = [...new Set(QUIZ.map((k) => (CATALOG[k] as { answer: string }).answer))].filter((x) => x !== e.answer);
+    const others = [...new Set(QUIZ.map((k) => (CATALOG[k] as { answer: string }).answer))].filter((x) => x !== e.answer && (!NEEDS[x] || s?.series.some((c) => c.id === NEEDS[x])));
     return shuffle([e.answer, ...shuffle(others).slice(0, 3)]);
-  }, [e.answer]);
+  }, [e.answer, s]);
   const title = (r: string): string => faultName(d, r);
   const choose = (o: string): void => {
     if (pick) return;
@@ -131,9 +134,12 @@ function Quiz() {
     if ((n + 1) % order.length === 0) setOrder(shuffle(QUIZ));
     setN(n + 1);
   };
+  const o = s?.report.findings.find((f) => f.rule === e.answer)?.outcome;
+  const seen = pick && o?.status === 'fired' ? o.evidence.find((x) => x.t0 !== undefined) : undefined;
+  const spot = seen ? { x0: seen.t0! - 0.5, x1: (seen.t1 ?? seen.t0!) + 0.5, tone: 'critical' as const } : null;
   const plot = (ids: string[], label: string, unit: string, digits = 0, scale = 1) => {
     const data = s!.series.filter((x) => ids.includes(x.id));
-    return data.length ? <Plot title={label} unit={unit} lines={toLines(data, channel, (_, i) => i + 1, scale)} x={[0, s!.meta.duration]} time digits={digits} height={150} /> : null;
+    return data.length ? <Plot title={label} unit={unit} lines={toLines(data, channel, (_, i) => i + 1, scale)} x={[0, s!.meta.duration]} time digits={digits} height={150} {...(spot ? { bands: [spot] } : {})} /> : null;
   };
   const pre = (p: string): string[] => s!.series.filter((x) => x.id.startsWith(p)).map((x) => x.id);
   const st = s?.report.analysis.steps.roll;
@@ -158,7 +164,7 @@ function Quiz() {
           <aside>
             <h2>{d.learn.question}</h2>
             <div className="options">{options.map((o) => <button key={o} type="button" disabled={!!pick && o !== pick && o !== e.answer} className={pick ? (o === e.answer ? 'right' : o === pick ? 'wrong' : '') : ''} onClick={() => choose(o)}>{title(o)}</button>)}</div>
-            {pick ? <div role="status"><p><b>{pick === e.answer ? d.learn.correct : fill(d.learn.wrong, { name: title(e.answer) })}</b></p><p>{fill(ruleText(d, e.answer).means)}</p>
+            {pick ? <div role="status"><p><b>{pick === e.answer ? d.learn.correct : fill(d.learn.wrong, { name: title(e.answer) })}</b></p><p>{fill(ruleText(d, e.answer).means)}</p>{spot ? <p>{fill(d.learn.look, { t: `${time(spot.x0 + 0.5)}–${time(spot.x1 - 0.5)}` })}</p> : null}
               <div className="actions"><button type="button" className="primary" onClick={next}>{d.learn.next}</button><button type="button" onClick={() => void openScenario(id, `${d.learn.quiz} ${n + 1}`).then(() => go('log', 'findings', e.answer))}>{d.learn.openFull}</button></div></div> : null}
             {score.all ? <p className="muted">{fill(d.learn.score, { n: score.good, all: score.all })}</p> : null}
           </aside>

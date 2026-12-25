@@ -31,5 +31,6 @@ export const glossary: Record<TermId, { term: string; short: string; more: strin
   rssi: { term: 'RSSI', short: 'Received signal strength', more: 'The scale depends on the receiver, so compare only identical systems.' },
   failsafe: { term: 'Failsafe', short: 'Action without link or reliable data', more: 'Test it on the ground with props removed.' },
   saturation: { term: 'Motor saturation', short: 'A motor already at 100 %', more: 'The controller has nothing left to level the craft.' },
+  rms: { term: 'RMS', short: 'Root mean square', more: 'The typical size of a signal regardless of sign. For tracking error, smaller is better.' },
   batch: { term: 'Batch sampling', short: 'Batch logging of the fast IMU in ArduPilot', more: 'Gives a spectrum without logging every sample. Enabled by INS_LOG_BAT_MASK.' },
 };

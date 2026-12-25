@@ -29,6 +29,8 @@ export function Vibration({ log }: { log: OpenLog }) {
   const has = (id: string): boolean => log.meta.channels.some((c) => c.id === id);
   const clips = log.meta.channels.filter((c) => c.id.startsWith('clip.')).map((c) => c.id);
   const usable = !!s && (s.pre !== null || s.post !== null);
+  // Резонанс поруч із гармонікою мотора: пояснюємо, як їх розрізнено
+  const near = s?.heat ? s.noise?.sources.filter((x) => x.origin === 'fixed').flatMap((x) => s.noise!.sources.filter((y) => y.origin === 'motor' && Math.abs(y.hz - x.hz) < 0.1 * x.hz).map((y) => [x, y] as const))[0] : undefined;
   return (
     <div className={log.busy ? 'stale' : ''}>
       <h1>{d.vib.title}</h1>
@@ -42,6 +44,7 @@ export function Vibration({ log }: { log: OpenLog }) {
           <section>
             <h2>{d.vib.sources}</h2>
             {s.noise ? <p>{d.vib.basis[s.noise.basis]}</p> : null}
+            {near ? <p>{fill(d.vib.near, { a: num(near[0].hz), b: num(near[1].hz) })}</p> : null}
             {s.noise?.sources.length ? (
               <div className="scroll"><table><thead><tr><th scope="col">{d.vib.kind}</th><th scope="col">{d.vib.hz}</th><th scope="col">{d.vib.amplitude}</th><th scope="col">{d.vib.presence}</th></tr></thead>
                 <tbody>{s.noise.sources.map((x, i) => <tr key={i}><th scope="row">{fill(d.vib.origin[x.origin], { n: x.order ?? '' })}</th><td>{val(x.hz, 'Hz')}</td><td>{val(x.amplitude, '°/s', 1)}</td><td>{val(x.presence * 100, '%')}</td></tr>)}</tbody></table></div>

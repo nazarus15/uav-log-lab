@@ -15,6 +15,8 @@ interface Props extends PlotSpec {
   quiet?: boolean;
   /** Точність підпису в підказці. */
   xDigits?: number;
+  /** Підписи осі X лише цілими: номер польоту. */
+  xWhole?: boolean;
 }
 
 const css = (el: Element, name: string): string => getComputedStyle(el).getPropertyValue(name).trim();
@@ -113,7 +115,7 @@ export function Plot(p: Props) {
       g.lineTo(PAD.l + w, py);
       g.fillText(num(y, yd), PAD.l - 6, py);
     }
-    const xt = (p.time ? timeTicks : ticks)(xa, xb, Math.max(2, Math.round(w / 90)));
+    const xt = (p.time ? timeTicks : ticks)(xa, xb, Math.max(2, Math.round(w / 90))).filter((x) => !p.xWhole || Number.isInteger(x));
     const xd = tickDigits(xt);
     g.textBaseline = 'top';
     for (const x of xt) {
@@ -121,7 +123,7 @@ export function Plot(p: Props) {
       g.moveTo(px, PAD.t + h);
       g.lineTo(px, PAD.t + h + 4);
       g.textAlign = px > PAD.l + w - 22 ? 'right' : px < PAD.l + 14 ? 'left' : 'center';
-      const label = p.time ? (xb - xa < 20 ? clock(x) : `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`) : num(x, xd);
+      const label = p.time ? (xb - xa < 20 ? clock(x) : `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`) : num(x, xd) + (p.xUnit && x === xt[xt.length - 1] ? ` ${unit(p.xUnit)}` : '');
       g.fillText(label, px, PAD.t + h + 6);
     }
     g.stroke();
@@ -204,7 +206,7 @@ export function Plot(p: Props) {
       }
     }
     g.restore();
-  }, [geo, lines, marks, bands, limits, width, height, p.time, num, clock, themeKey]);
+  }, [geo, lines, marks, bands, limits, width, height, p.time, p.xUnit, p.xWhole, num, unit, clock, themeKey]);
 
   /** Курсор, значення й вибір відрізка — на верхньому шарі. */
   const paint = useCallback((at: number | null) => {

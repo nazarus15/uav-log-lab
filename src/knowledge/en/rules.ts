@@ -5,16 +5,16 @@ export const rules: Record<keyof typeof uk, RuleText> = {
   'ap-vibration': {
     title: 'Strong vibration on {axis}: {value} m/s²',
     means: 'The accelerometer is shaken so hard that the autopilot estimates speed and height less well. In Loiter and AltHold the craft may suddenly climb.',
-    why: { direct: 'VIBE is a direct measurement, and the 30 and 60 m/s² limits come from the ArduPilot documentation.' },
+    why: { direct: 'VIBE is a direct measurement. ArduPilot documentation: up to 30 m/s² is acceptable, above 30 problems are possible.', severe: 'VIBE is a direct measurement. ArduPilot documentation: up to 30 m/s² is acceptable, above 60 there are almost always problems.' },
     causes: ['Unbalanced or damaged propeller', 'Motor play or a worn bearing, especially when Z is the worst axis', 'Controller mounted too rigidly or touched by wires', 'Loose arm or frame screws'],
     checks: ['Inspect the props for cracks and nicks, replace doubtful ones', 'With props removed, rock the motor shafts and arms and feel for play', 'Check that wires and foam do not press on the controller', 'Balance the props and repeat the same flight', 'Only then change the controller damping'],
   },
   'ap-clipping': {
-    title: 'Accelerometer hits its limit: {total} times',
+    title: 'Accelerometer hits its limit, events: {total}',
     means: 'Shocks exceed the sensor range, so part of the motion is lost to the autopilot. Height and speed estimates are wrong afterwards.',
     why: { steady: 'The counter grows for most of the flight: this is not a single knock.', bursts: 'The counter grows in bursts, so some events may be a landing or an impact.' },
     causes: ['Strong prop or motor vibration', 'A wire or frame part knocks the controller', 'Hard landing or collision'],
-    checks: ['See on the timeline whether the growth matches the landing', 'Check that nothing touches the controller', 'Inspect props and motor shafts with the props removed', 'Check the damper: one that is too soft bottoms out'],
+    checks: ['Check that nothing touches the controller', 'See on the timeline whether the growth matches the landing', 'Inspect props and motor shafts with the props removed', 'Check the damper: one that is too soft bottoms out'],
   },
   'ap-vibe-failsafe': {
     title: 'Vibration failsafe triggered',
@@ -102,11 +102,11 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     change: { what: 'Lower SCHED_LOOP_RATE by one step, for example from 400 to 300', risk: 'Control becomes slightly slower', success: 'Load below 80 %, almost no long loops', rollback: 'Restore the previous SCHED_LOOP_RATE' },
   },
   'ap-power-cut': {
-    title: 'The log ends in the air',
-    means: 'Recording stopped while the craft was up with motors running. Most often the controller lost power.',
-    why: { cutInAir: 'A power loss looks like this, but a faulty memory card leaves the same trace.' },
-    causes: ['Broken or poor power contact', 'Power module could not take the load', 'Battery came off', 'Memory card failure'],
-    checks: ['With props removed, wiggle the power connectors on battery', 'Look at Vcc in the last seconds', 'Check the memory card: are other logs complete', 'Add a backup supply for the controller'],
+    title: 'The log ends under throttle',
+    means: 'Recording stopped while the motors were still pulling. Most often the controller lost power.',
+    why: { cutInAir: 'A power loss looks like this, but a faulty memory card leaves the same trace.', cutThrottle: 'There is no end-of-log mark and the throttle is up. This happens when power is lost, the flash chip is full or the file was not copied completely.' },
+    causes: ['Broken or poor power contact', 'Power module could not take the load', 'Battery came off', 'Memory card failure or full flash chip', 'The file was not copied completely'],
+    checks: ['Copy the file from the craft again and compare its size', 'With props removed, wiggle the power connectors on battery', 'Look at Vcc in the last seconds', 'Check the memory: are other logs complete and is there free space', 'Add a backup supply for the controller'],
   },
   'ap-notch-missing': {
     title: 'Motor noise at {hz} Hz without a notch filter',

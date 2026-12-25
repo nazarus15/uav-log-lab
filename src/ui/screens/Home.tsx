@@ -19,8 +19,8 @@ export function Home() {
     if (await openScenario(id, d.home.demos[id as 'healthy'].title)) go('log', 'overview');
   };
   const pair = async (): Promise<void> => {
-    const a = await openScenario('before', d.cmp.a);
-    const b = await openScenario('after', d.cmp.b);
+    const a = await openScenario('before', d.cmp.demoA);
+    const b = await openScenario('after', d.cmp.demoB);
     if (a && b) go('compare');
   };
   const demos = ['mark4Gps', 'apVibration', 'healthy'] as const;

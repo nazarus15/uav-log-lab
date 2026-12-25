@@ -18,7 +18,7 @@ import { ReportScreen } from './screens/ReportScreen.tsx';
 import { Timeline } from './screens/Timeline.tsx';
 import { Vibration } from './screens/Vibration.tsx';
 import { Strip } from './Strip.tsx';
-import { activate, cancelLoading, closeLog, closePick, dismissFailure, loadProfiles, openSession, setLang, setTheme, useActive, useStore, type Theme } from './store.ts';
+import { activate, cancelLoading, closeLog, closePick, dismissFailure, loadProfiles, openSession, renameDemos, setLang, setTheme, useActive, useStore, type Theme } from './store.ts';
 import { go } from './router.ts';
 
 export function App() {
@@ -77,6 +77,8 @@ function Shell() {
     const el = tabs.current?.querySelector<HTMLElement>('[aria-current]'), box = tabs.current;
     if (el && box) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
   }, [route.sub, log?.id]);
+  // Назви демо — частина інтерфейсу: перемикаються разом із мовою
+  useEffect(() => renameDemos((id) => (id === 'before' ? d.cmp.demoA : id === 'after' ? d.cmp.demoB : (d.home.demos as Record<string, { title: string }>)[id]?.title)), [d]);
   const pages = [['log', d.app.log], ['compare', d.app.compare], ['journal', d.app.journal], ['crafts', d.app.crafts], ['learn', d.app.learn]] as const;
   useEffect(() => { document.title = `${route.page === 'log' && log ? `${d.tabs[route.sub as LogTab]} · ${log.name}` : route.page === 'home' ? d.home.title : d.app[route.page]} · ${d.app.name}`; }, [route, log, d]);
   return (

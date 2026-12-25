@@ -14,9 +14,9 @@ export const rule: Rule = {
     const limit = worst.s.p95 > 60 ? 60 : 30;
     const at = longest(spans(worst.c, (v) => v > limit, 0.2, 1));
     return {
-      status: 'fired', severity: worst.s.p95 > 60 ? 'critical' : 'warning', confidence: 'high', why: 'direct',
+      status: 'fired', severity: worst.s.p95 > 60 ? 'critical' : 'warning', confidence: 'high', why: limit === 60 ? 'severe' : 'direct',
       vars: { axis: worst.c.id.slice(-1).toUpperCase(), value: Math.round(worst.s.p95) },
-      evidence: [{ ...e, threshold: { cmp: '>', value: limit }, ...(at ?? {}) }, { label: 'vibeMax', value: worst.s.max, unit: 'm/s²', digits: 0, view: 'vibration', channel: worst.c.id }],
+      evidence: [{ ...e, ...(at ?? {}) }, { label: 'vibeMax', value: worst.s.max, unit: 'm/s²', digits: 0, view: 'vibration', channel: worst.c.id }],
     };
   },
 };

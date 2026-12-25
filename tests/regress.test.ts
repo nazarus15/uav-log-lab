@@ -5,6 +5,8 @@ import { parseParamText } from '../src/model/paramFile.ts';
 import { withoutIds } from '../src/model/private.ts';
 import { analyze } from '../src/dsp/analyze.ts';
 import { runRules } from '../src/rules/index.ts';
+import { makeBetaflight } from '../src/synth/betaflight.ts';
+import { openModel } from '../src/workers/open.ts';
 import { beyond } from '../src/rules/types.ts';
 import { ap, bf, outcomes } from './helpers.ts';
 
@@ -30,6 +32,11 @@ describe('хибні тривоги зі справжніх логів', () => {
     const [first] = all.status === 'fired' ? all.times! : [];
     const a = analyze(m, { t0: first!.t0 + 0.4, t1: first!.t1 - 0.6 }, null);
     expect(runRules({ m, a, profile: null }).find((f) => f.rule === 'gps-lost')!.outcome).toMatchObject({ severity: 'critical', why: 'gone' });
+  });
+  it('обірваний .bbl під газом дає знахідку, повний — ні', () => {
+    const b = makeBetaflight({ seconds: 22 }).buffer;
+    expect(outcomes(openModel(b.slice(0, b.byteLength * 0.6), 'x.bbl'))['ap-power-cut']).toMatchObject({ status: 'fired', severity: 'warning', why: 'cutThrottle' });
+    expect(outcomes(openModel(b, 'x.bbl'))['ap-power-cut']!.status).toBe('ok');
   });
   it('ARM і EV про ту саму подію не подвоюють озброєння', () => {
     const m = ap();

@@ -46,7 +46,7 @@ export function ReportDoc({ title, fields, meta, report, profile, series, synthe
       <p className="note">{meta.craft || meta.board} · {meta.firmware} · {date}</p>
       {synthetic ? <p className="synthetic">{d.report.synthetic}</p> : null}
       <p className="verdict-line">{d.overview.verdict[v.id]}</p>
-      <p>{fill(d.overview.verdictText[v.id], { c: v.c, w: v.w, ok: v.ok })} {fill(d.report.checked, { ok: v.ok, no: v.no })}</p>
+      <p>{fill(d.overview.verdictText[v.id], { c: v.c, w: v.w, ok: v.ok })}{v.id === 'clear' && !v.no ? '' : ` ${fill(d.report.checked, { ok: v.ok, no: v.no })}`}</p>
       <h2>{d.report.conclusion}</h2><p className="human">{fields.conclusion || d.report.empty}</p>
       <h2>{d.report.data}</h2>
       <table><tbody>

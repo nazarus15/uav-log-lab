@@ -97,6 +97,15 @@ test('порівняння демо-пари дає вердикт і списо
   await expect(page.locator('.compare')).toContainText('кореляція');
 });
 
+test('назви демо перекладаються, «Поміняти місцями» лишає зрозумілу легенду', async ({ page }) => {
+  await demo(page, 3);
+  await expect(page.locator('.compare .verdict')).toBeVisible({ timeout: 40_000 });
+  await page.getByRole('button', { name: 'Поміняти місцями' }).click();
+  await expect(page.locator('.compare figcaption').first()).toContainText('До: Демо, D = 34');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.locator('.compare select').first()).toContainText('Demo, D = 34');
+});
+
 test('журнал: зберегти, експортувати, стерти, імпортувати', async ({ page }) => {
   await demo(page, 2);
   await page.getByRole('button', { name: 'Додати в журнал' }).click();

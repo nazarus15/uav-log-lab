@@ -81,7 +81,7 @@ export function Compare() {
   // Наростання й перерегулювання змінилися в різні боки: compare() не вважає це погіршенням, тож кажемо про обмін прямо
   const trade = ((): { rise: Metric; over: Metric } | null => {
     const rise = cmp?.metrics.find((m) => m.id === 'rise'), over = cmp?.metrics.find((m) => m.id === 'overshoot');
-    return rise && over && rise.verdict !== 'same' && over.verdict !== 'same' && rise.verdict !== over.verdict ? { rise, over } : null;
+    return rise && over && rise.verdict === 'trade' ? { rise, over } : null;
   })();
 
   if (!a || !b) {
@@ -91,12 +91,12 @@ export function Compare() {
         <div className="actions">
           <input ref={input} type="file" multiple hidden accept=".bin,.bbl,.bfl,.log,.txt" onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; void openAndShow(list); }} />
           <button type="button" className="primary" onClick={() => input.current?.click()}>{d.home.choose}</button>
-          <button type="button" onClick={() => void openScenario('before', d.cmp.a).then(() => openScenario('after', d.cmp.b))}>{d.cmp.demoPair}</button>
+          <button type="button" onClick={() => void openScenario('before', d.cmp.demoA).then(() => openScenario('after', d.cmp.demoB))}>{d.cmp.demoPair}</button>
         </div>
       </Empty>
     );
   }
-  const names: [string, string] = [a.name === d.cmp.a ? d.cmp.a : `${d.cmp.a}: ${a.name}`, b.name === d.cmp.b ? d.cmp.b : `${d.cmp.b}: ${b.name}`];
+  const names: [string, string] = [`${d.cmp.a}: ${a.name}`, `${d.cmp.b}: ${b.name}`];
   const spectra = (axis: 'roll' | 'pitch'): { lines: Line[]; fmax: number } => {
     const [x, y] = [result?.a.analysis, result?.b.analysis].map((r) => r?.spectra.find((s) => s.axis === axis));
     const fmax = Math.min(1000, x?.rate ? x.rate / 2 : 1000, y?.rate ? y.rate / 2 : 1000);
@@ -121,7 +121,7 @@ export function Compare() {
             {cmp.reasons.length ? <ul>{cmp.reasons.map((r) => <li key={r}>{d.cmp.reasons[r]}</li>)}</ul> : null}
             {cmp.verdict !== 'incomparable' ? <p>{(['better', 'worse'] as const).flatMap((k) => { const m = cmp.metrics.filter((x) => x.verdict === k); return m.length ? [`${d.cmp[k]}: ${m.map((x) => d.cmp.metrics[x.id].toLowerCase()).join(', ')}`] : []; }).join('. ')}</p> : null}
             {trade ? <p>{fill(trade.over.verdict === 'better' ? d.cmp.tradeoff : d.cmp.tradeoffBack, { a: num(trade.rise.a), b: num(trade.rise.b), c: num(trade.over.a), e: num(trade.over.b) })}</p> : null}
-            <p>{changes === 0 ? d.cmp.zero : changes === 1 ? d.cmp.one : fill(d.cmp.many, { n: changes })}</p></div></header>
+            <p>{changes === 0 ? d.cmp.zero : changes === 1 ? `${d.cmp.one}${diff.length > 1 ? ` ${d.cmp.sameTerm}` : ''}` : fill(d.cmp.many, { n: changes })}</p></div></header>
           {result.info ? <p>{result.info}</p> : null}
           <div className="split">
             <section><h2>{d.cmp.metric}</h2><div className="scroll"><table><thead><tr><th scope="col">{d.cmp.metric}</th><th scope="col">{d.cmp.a}</th><th scope="col">{d.cmp.b}</th><th scope="col">{d.cmp.result}</th></tr></thead>

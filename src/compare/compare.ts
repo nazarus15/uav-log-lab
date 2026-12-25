@@ -13,7 +13,8 @@ export interface Metric {
   b: number;
   /** Різниця, меншу за яку вважаємо розкидом між польотами. */
   tolerance: number;
-  verdict: 'better' | 'worse' | 'same';
+  /** `trade` — свідомий обмін: наростання змінилося у зворотний бік до перерегулювання. */
+  verdict: 'better' | 'worse' | 'same' | 'trade';
 }
 
 export type Verdict = 'better' | 'worse' | 'same' | 'mixed' | 'incomparable';
@@ -88,9 +89,9 @@ export function compare(x: Side, y: Side): Comparison {
   if (!metrics.length) reasons.push('noMetrics');
   if (reasons.length) return { verdict: 'incomparable', reasons, metrics };
   // Повільніше наростання саме по собі не погіршення, якщо зменшилося перерегулювання: це свідомий обмін
-  const over = metrics.find((m) => m.id === 'overshoot');
-  const judged = metrics.filter((m) => !(m.id === 'rise' && over && over.verdict !== 'same' && over.verdict !== m.verdict));
-  const better = judged.some((m) => m.verdict === 'better'), worse = judged.some((m) => m.verdict === 'worse');
+  const over = metrics.find((m) => m.id === 'overshoot'), rise = metrics.find((m) => m.id === 'rise');
+  if (over && rise && over.verdict !== 'same' && rise.verdict !== 'same' && over.verdict !== rise.verdict) rise.verdict = 'trade';
+  const better = metrics.some((m) => m.verdict === 'better'), worse = metrics.some((m) => m.verdict === 'worse');
   return { verdict: better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same', reasons, metrics };
 }
 

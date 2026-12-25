@@ -31,7 +31,7 @@ export function SvgPlot(p: PlotSpec & { time?: boolean; xUnit?: string; height?:
       <figcaption><b>{p.title}{p.unit ? `, ${unit(p.unit)}` : ''}</b>{named.length > 1 ? <span className="legend">{named.map((l) => <span key={l.id}><i className={`key k${l.color}${l.dash ? ' dash' : ''}`} />{l.label}</span>)}</span> : null}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={fill(d.chart.aria, { title: p.title })}>
         {yt.map((y) => <g key={y}><line className="grid" x1={L} x2={W - R} y1={f(Y(y))} y2={f(Y(y))} /><text x={L - 5} y={f(Y(y) + 4)} textAnchor="end">{num(y, yd)}</text></g>)}
-        {xt.map((x) => <text key={x} x={f(X(x))} y={H - 5} textAnchor="middle">{p.time ? `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}` : num(x, xd)}</text>)}
+        {xt.map((x, i) => <text key={x} x={f(X(x))} y={H - 5} textAnchor={i === xt.length - 1 && X(x) > W - R - 25 ? 'end' : 'middle'}>{p.time ? `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}` : num(x, xd) + (p.xUnit && i === xt.length - 1 ? ` ${unit(p.xUnit)}` : '')}</text>)}
         {(p.limits ?? []).filter((l) => l.y >= y0 && l.y <= y1).map((l) => <g key={l.y}><line className="limit" x1={L} x2={W - R} y1={f(Y(l.y))} y2={f(Y(l.y))} /><text x={W - R - 3} y={f(Y(l.y) - 3)} textAnchor="end">{l.label}</text></g>)}
         {p.lines.flatMap((l) => segments(l).map((s, k) => {
           if (l.y2) {
@@ -42,7 +42,6 @@ export function SvgPlot(p: PlotSpec & { time?: boolean; xUnit?: string; height?:
           return <path key={`${l.id}${k}`} className={`s${l.color}${l.dash ? ' dash' : ''}`} d={path} />;
         }))}
         {(p.marks ?? []).filter((m) => m.x >= x0 && m.x <= x1).map((m, i) => <line key={i} className={`mark ${m.tone}`} x1={f(X(m.x))} x2={f(X(m.x))} y1={T} y2={H - B} />)}
-        {p.xUnit ? <text x={W - R} y={H - 5} textAnchor="end">{unit(p.xUnit)}</text> : null}
       </svg>
     </figure>
   );

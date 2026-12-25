@@ -20,6 +20,8 @@ export interface OpenLog {
   report: Report | null;
   busy: boolean;
   synthetic: boolean;
+  /** Сценарій демо: його назва перекладається разом з інтерфейсом. */
+  scenario?: ScenarioId;
 }
 
 export interface Loading {
@@ -104,7 +106,7 @@ let seq = 0;
 const patch = (id: string, p: Partial<OpenLog>): void => set({ logs: state.logs.map((l) => (l.id === id ? { ...l, ...p } : l)) });
 const drop = <T extends { key: string }>(list: T[], key: string): T[] => list.filter((x) => x.key !== key);
 
-async function run(key: string, name: string, client: LogClient, start: (p: (f: number) => void) => Promise<OpenResult>, synthetic: boolean): Promise<string | null> {
+async function run(key: string, name: string, client: LogClient, start: (p: (f: number) => void) => Promise<OpenResult>, synthetic: boolean, scenario?: ScenarioId): Promise<string | null> {
   set({ loading: [...state.loading, { key, name, progress: 0, client }], failures: drop(state.failures, key) });
   try {
     const r = await start((progress) => set({ loading: state.loading.map((l) => (l.key === key ? { ...l, progress } : l)) }));
@@ -113,7 +115,7 @@ async function run(key: string, name: string, client: LogClient, start: (p: (f: 
       return null;
     }
     const profile = matchProfile(r.meta, state.profiles);
-    const log: OpenLog = { id: key, name, client, meta: r.meta, profileId: profile?.id ?? null, view: { t0: 0, t1: r.meta.duration }, report: null, busy: true, synthetic };
+    const log: OpenLog = { id: key, name, client, meta: r.meta, profileId: profile?.id ?? null, view: { t0: 0, t1: r.meta.duration }, report: null, busy: true, synthetic, ...(scenario ? { scenario } : {}) };
     set({ loading: drop(state.loading, key), logs: [...state.logs, log], active: key });
     void recompute(key);
     return key;
@@ -145,13 +147,17 @@ export const dismissFailure = (key: string): void => set({ failures: drop(state.
 export const cancelLoading = (l: Loading): void => l.client.stop();
 
 export async function openScenario(scenario: ScenarioId, name: string): Promise<string | null> {
-  const old = state.logs.find((l) => l.synthetic && l.name === name);
+  const old = state.logs.find((l) => l.scenario === scenario);
   if (old) {
     set({ active: old.id });
     return old.id;
   }
   const client = new LogClient();
-  return run(`log${++seq}`, name, client, (p) => client.call('synth', { scenario, name }, p), true);
+  return run(`log${++seq}`, name, client, (p) => client.call('synth', { scenario, name }, p), true, scenario);
+}
+
+export function renameDemos(name: (s: ScenarioId) => string | undefined): void {
+  set({ logs: state.logs.map((l) => ({ ...l, name: (l.scenario && name(l.scenario)) ?? l.name })) });
 }
 
 export function closeLog(id: string): void {

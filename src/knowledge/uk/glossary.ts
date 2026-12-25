@@ -29,6 +29,7 @@ export const glossary = {
   rssi: { term: 'RSSI', short: 'Сила прийнятого сигналу', more: 'Шкала залежить від приймача, тож порівнюй лише однакові системи.' },
   failsafe: { term: 'Failsafe', short: 'Дія без звʼязку або надійних даних', more: 'Перевіряй її на землі зі знятими пропелерами.' },
   saturation: { term: 'Насичення моторів', short: 'Мотор уже на 100 %', more: 'Контролер не має чим вирівняти борт.' },
+  rms: { term: 'СКЗ', short: 'Середньоквадратичне значення', more: 'Типовий розмах сигналу без огляду на знак. Для помилки стеження менше — краще.' },
   batch: { term: 'Batch sampling', short: 'Пакетний запис швидкого IMU в ArduPilot', more: 'Дає спектр без запису кожного виміру. Вмикається через INS_LOG_BAT_MASK.' },
 } satisfies Record<string, { term: string; short: string; more: string }>;
 

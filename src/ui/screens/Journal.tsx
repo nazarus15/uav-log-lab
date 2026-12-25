@@ -63,7 +63,10 @@ export function Journal() {
       {list.length === 1 || (crafts.length > 1 && !craft) ? <p className="muted">{crafts.length > 1 && !craft ? d.journal.craft : d.journal.needMore}</p> : null}
       {list.length > 1 && (craft || crafts.length === 1) ? <div className="split">{METRICS.map((m) => {
         const pts = list.flatMap((r, i) => (r.metrics[m.id] !== undefined ? [{ i: i + 1, v: r.metrics[m.id]! }] : []));
-        return pts.length > 1 ? <Plot key={m.id} title={d.journal.metrics[m.id]} unit={m.unit} digits={m.digits} height={130} x={[0.7, list.length + 0.3]} lines={[{ id: m.id, label: d.journal.metrics[m.id], color: 1, x: pts.map((p) => p.i), y: pts.map((p) => p.v) }]} note={`${list[0]!.date} … ${list[list.length - 1]!.date}: ${num(pts[0]!.v, m.digits)} → ${num(pts[pts.length - 1]!.v, m.digits)}`} /> : null;
+        const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v)), c = (lo + hi) / 2;
+        // Вісь не вужча за 30 % значення: інакше розкид між польотами виглядає тенденцією
+        const h = Math.max((hi - lo) * 0.6, Math.abs(c) * 0.15, 10 ** -m.digits);
+        return pts.length > 1 ? <Plot key={m.id} y={[c - h, c + h]} xWhole title={d.journal.metrics[m.id]} unit={m.unit} digits={m.digits} height={130} x={[0.7, list.length + 0.3]} lines={[{ id: m.id, label: d.journal.metrics[m.id], color: 1, x: pts.map((p) => p.i), y: pts.map((p) => p.v) }]} note={`${list[0]!.date} … ${list[list.length - 1]!.date}: ${num(pts[0]!.v, m.digits)} → ${num(pts[pts.length - 1]!.v, m.digits)}`} /> : null;
       })}</div> : null}
     </div>
   );
