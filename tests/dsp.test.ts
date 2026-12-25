@@ -73,6 +73,23 @@ describe('step response', () => {
     expect(Math.abs(r.step.riseMs / rise - 1)).toBeLessThan(0.12);
     expect(r.step.quality).toBe('good');
   });
+  it('швидкий борт і плавні рідкі стіки: крива є, а не «незрозуміло»', () => {
+    // Фронт коротший за роздільність стіків, тож 10 % лежать трохи раніше нуля
+    const rate = 1000, raw = sticks(30000, rate), x = new Float32Array(raw.length);
+    let a = 0, b = 0;
+    for (let i = 0; i < x.length; i++) {
+      a += 0.03 * ((i % 4000 < 1200 ? raw[i]! : 0) - a);
+      b += 0.03 * (a - b);
+      x[i] = b;
+    }
+    const y = second(x, rate, 150, 0.7), hum = noise(x.length, 3, 5);
+    const r = stepResponse(x, y.map((v, i) => v + hum[i]!), rate, 60);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.step.riseMs).toBeGreaterThan(5);
+    expect(r.step.riseMs).toBeLessThan(30);
+    expect(r.step.overshoot).toBeLessThan(0.12);
+  });
   it('без руху стіків кривої немає, а є причина', () => {
     const r = stepResponse(noise(20000, 1), noise(20000, 1, 3), 1000, 50);
     expect(r).toMatchObject({ ok: false, reason: 'calm' });

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 const local = '/opt/pw-browsers/chromium';
+const port = process.env['E2E_PORT'] ?? '4173';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -11,9 +12,9 @@ export default defineConfig({
   workers: process.env['CI'] ? 2 : 4,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:4173/',
+    baseURL: `http://localhost:${port}/`,
     locale: 'uk-UA',
     launchOptions: existsSync(local) ? { executablePath: local } : {},
   },
-  webServer: { command: 'npm run preview', url: 'http://localhost:4173/', reuseExistingServer: true, timeout: 30_000 },
+  webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}/`, reuseExistingServer: true, timeout: 30_000 },
 });

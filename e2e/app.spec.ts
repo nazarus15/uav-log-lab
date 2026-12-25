@@ -5,7 +5,7 @@ import { bbl, bin, demo, file, openFiles, watch } from './helpers.ts';
 test('лог із файлу: діагнози, і жодного запиту за межі сайту', async ({ page, context }) => {
   const errors = watch(page);
   const outside: string[] = [];
-  context.on('request', (r) => { if (!/^(http:\/\/localhost:4173\/|blob:|data:)/.test(r.url())) outside.push(r.url()); });
+  context.on('request', (r) => { if (!/^(http:\/\/localhost:\d+\/|blob:|data:)/.test(r.url())) outside.push(r.url()); });
   await page.goto('/');
   const during: string[] = [];
   context.on('request', (r) => during.push(`${r.method()} ${r.postDataBuffer()?.length ?? 0}`));
