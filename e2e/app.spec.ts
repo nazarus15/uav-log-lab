@@ -161,6 +161,17 @@ for (const [w, h] of [[390, 844], [768, 1024], [1920, 1080]] as const) test(`${w
   }
 });
 
+test('телефон: шапка лога лишає місце висновку, активна вкладка видна', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await demo(page, 0);
+  await page.goto('/#/log/params');
+  await page.locator('main h1, main h2').first().waitFor();
+  expect((await page.locator('.tabs').boundingBox())!.y).toBeLessThan(844 / 4);
+  const box = (await page.locator('.tabs [aria-current]').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
 test('збільшений удвічі текст не ламає сторінку', async ({ page }) => {
   await demo(page, 0);
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });

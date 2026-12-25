@@ -19,6 +19,11 @@ describe('хибні тривоги зі справжніх логів', () => {
     m.channels.set('vcc', { ...c, v: c.v.map(() => NaN) });
     expect(outcomes(m)['ap-board-voltage']!.status).toBe('nodata');
   });
+  it('ARM і EV про ту саму подію не подвоюють озброєння', () => {
+    const m = ap();
+    expect(m.armed).toHaveLength(1);
+    expect(m.events.filter((e) => e.kind === 'arm')).toHaveLength(1);
+  });
   it('шумне, але рівне живлення плати не критичне', () => {
     const m = ap();
     const c = m.channels.get('vcc')!;

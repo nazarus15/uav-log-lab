@@ -71,6 +71,12 @@ function Shell() {
       removeEventListener('drop', drop);
     };
   }, []);
+  // На вузькому екрані вкладки гортаються: активна завжди має бути видна
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = tabs.current?.querySelector<HTMLElement>('[aria-current]'), box = tabs.current;
+    if (el && box) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+  }, [route.sub, log?.id]);
   const pages = [['log', d.app.log], ['compare', d.app.compare], ['journal', d.app.journal], ['crafts', d.app.crafts], ['learn', d.app.learn]] as const;
   useEffect(() => { document.title = `${route.page === 'log' && log ? `${d.tabs[route.sub as LogTab]} · ${log.name}` : route.page === 'home' ? d.home.title : d.app[route.page]} · ${d.app.name}`; }, [route, log, d]);
   return (
@@ -86,15 +92,15 @@ function Shell() {
       </header>
       <Notices />
       {route.page === 'log' && log ? (
-        <div className="log-head no-print">
+        <div className={`log-head no-print${route.sub === 'overview' ? ' at-overview' : ''}`}>
           {logs.length > 1 ? <label className="log-pick"><span className="visually-hidden">{d.home.opened}</span><select value={log.id} onChange={(e) => activate(e.target.value)}>{logs.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label> : <strong className="log-name">{log.name}</strong>}
-          <span className="muted">{log.meta.firmware}</span>
+          <span className="muted log-fw">{log.meta.firmware}</span>
           <button type="button" className="small" onClick={() => { closeLog(log.id); if (logs.length < 2) go(); }}>{d.app.close}</button>
           <Strip key={log.id} log={log} />
         </div>
       ) : null}
       <div className={route.page === 'log' && log ? 'with-tabs' : 'plain'}>
-        {route.page === 'log' && log ? <nav className="tabs no-print" aria-label={d.app.log}>{LOG_TABS.map((t) => <a key={t} href={`#/log/${t}`} aria-current={route.sub === t ? 'page' : undefined}>{d.tabs[t]}{t === 'findings' && log.report ? <span className="count">{log.report.findings.filter((f) => f.outcome.status === 'fired').length}</span> : null}</a>)}</nav> : null}
+        {route.page === 'log' && log ? <nav ref={tabs} className="tabs no-print" aria-label={d.app.log}>{LOG_TABS.map((t) => <a key={t} href={`#/log/${t}`} aria-current={route.sub === t ? 'page' : undefined}>{d.tabs[t]}{t === 'findings' && log.report ? <span className="count">{log.report.findings.filter((f) => f.outcome.status === 'fired').length}</span> : null}</a>)}</nav> : null}
         <main id="main" ref={main} tabIndex={-1}>
           {route.page === 'home' ? <Home /> : route.page === 'compare' ? <Compare /> : route.page === 'journal' ? <Journal /> : route.page === 'crafts' ? <Crafts /> : route.page === 'learn' ? <Learn key={route.sub} sub={route.sub} />
             : log ? <LogScreen key={log.id} tab={route.sub as LogTab} focus={route.focus} /> : <Empty title={d.app.noLog} text={d.app.noLogText}><a className="button primary" href="#/">{d.app.openLog}</a></Empty>}

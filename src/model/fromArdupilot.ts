@@ -187,11 +187,13 @@ export function modelFromArduPilot(log: DataFlashLog, fileName: string): FlightM
       events.push({ t, kind: 'disarm', code: 'disarm' });
     }
   };
-  if (log.has('ARM', 'ArmState')) each('ARM', (t, i) => arm(t, log.num('ARM', 'ArmState', i) === 1));
+  // ARM і EV 10/11 повідомляють про ту саму подію: беремо одне джерело, інакше озброєння подвоюється
+  const byArm = log.has('ARM', 'ArmState');
+  if (byArm) each('ARM', (t, i) => arm(t, log.num('ARM', 'ArmState', i) === 1));
   each('EV', (t, i) => {
     const id = log.num('EV', 'Id', i);
     if (id === 10 || id === 11 || id === 15) {
-      if (id !== 15) arm(t, id === 10);
+      if (id !== 15 && !byArm) arm(t, id === 10);
     } else events.push({ t, kind: id === 19 ? 'gps' : id === 60 || id === 62 ? 'ekf' : 'info', code: `ap.ev.${id}` });
   });
   const openEnd = armed.length > 0 && !Number.isFinite(armed[armed.length - 1]!.t1);

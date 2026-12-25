@@ -49,9 +49,11 @@ export function Heat({ s, title, note }: { s: AxisSpectrum; title: string; note:
     }));
     g.fillStyle = st.getPropertyValue('--ink-3');
     g.font = `12px ${st.getPropertyValue('--font-narrow')}`;
-    g.textAlign = 'center';
     g.textBaseline = 'top';
-    for (const f of ticks(0, fmax, w / 80)) g.fillText(num(f), PAD.l + (f / fmax) * w, PAD.t + h + 6);
+    for (const f of ticks(0, fmax, w / 80)) {
+      g.textAlign = f > fmax * 0.97 ? 'right' : 'center';
+      g.fillText(num(f), PAD.l + (f / fmax) * w, PAD.t + h + 6);
+    }
     g.textAlign = 'right';
     g.textBaseline = 'middle';
     for (const p of [0, 25, 50, 75, 100]) g.fillText(`${p}%`, PAD.l - 6, PAD.t + h - (p / 100) * h);
@@ -67,7 +69,7 @@ export function Heat({ s, title, note }: { s: AxisSpectrum; title: string; note:
   };
   return (
     <figure className="plot">
-      <figcaption><span className="plot-title">{title}, {unit('Hz')}</span><span className="ramp" aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <i key={i} style={{ background: `var(--q${i + 1})` }} />)}</span></figcaption>
+      <figcaption><span className="plot-title">{title}, {unit('Hz')}</span><span className="ramp"><b>{d.vib.weak}</b>{Array.from({ length: STEPS }, (_, i) => <i key={i} style={{ background: `var(--q${i + 1})` }} />)}<b>{d.vib.strong}</b></span></figcaption>
       <p className="plot-note">{note}</p>
       <div className="plot-host" style={{ height }}>
         <div className="plot-box" ref={box} role="img" aria-label={`${title}. ${note}`} onPointerMove={move} onPointerLeave={() => setHover(null)}>
