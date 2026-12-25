@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localPosition } from '../src/model/fromBetaflight.ts';
 import type { Channel } from '../src/model/types.ts';
+import { beyond } from '../src/rules/types.ts';
 import { ap, bf, outcomes } from './helpers.ts';
 
 /** Випадки, знайдені на справжніх логах: кожен колись давав хибний висновок. */
@@ -34,6 +35,12 @@ describe('хибні тривоги зі справжніх логів', () => {
   it('демо ArduCopter сідає на землю до роззброєння', () => {
     expect(ap().channels.get('alt')!.v.at(-1)!).toBeLessThan(1);
     expect(outcomes(ap())['ap-power-cut']!.status).toBe('ok');
+  });
+  it('норма з числом за межею завжди пояснена', () => {
+    for (const m of [bf(), ap(), ap({ seed: 7 }), ap({ params: { INS_HNTCH_REF: 0 } })]) for (const [id, o] of Object.entries(outcomes(m))) {
+      if (o.status === 'ok' && o.evidence?.some(beyond)) expect(o.note, id).toBeTruthy();
+    }
+    expect(outcomes(ap({ params: { INS_HNTCH_REF: 0 } }))['ap-notch-tracking']).toMatchObject({ status: 'fired', why: 'zeroRef' });
   });
   it('літак не отримує діагнозів про мотори коптера', () => {
     const o = outcomes({ ...ap({ imbalance: { motor: 2, add: 0.3 } }), vehicle: 'plane' });

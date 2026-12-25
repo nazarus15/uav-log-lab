@@ -33,6 +33,7 @@ export function FindingView({ f, log, open = false }: { f: Finding; log: OpenLog
       </summary>
       <div className="finding-body">
         {o.status === 'nodata' ? <p><b>{d.finding.missing}:</b> {o.missing.map((k) => missing[k] ?? k).join(', ')}.</p> : null}
+        {o.status === 'ok' && o.note ? <p>{d.finding.okNotes[o.note]}</p> : null}
         {o.status === 'fired' ? <p className="means">{fill(x.means, o.vars)}</p> : null}
         {o.status !== 'nodata' && o.evidence?.length ? (
           <div className="scroll"><table className="evidence"><caption>{d.finding.evidence}</caption><tbody>{o.evidence.map((e, i) => <EvidenceRow key={i} e={e} onShow={() => showEvidence(log, e)} />)}</tbody></table></div>

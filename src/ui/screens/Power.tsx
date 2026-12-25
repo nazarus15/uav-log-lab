@@ -35,7 +35,7 @@ export function Power({ log }: { log: OpenLog }) {
             [d.power.resistance, p.resistance ? val(p.resistance.ohm * 1000, 'mΩ') : '—', p.resistance ? fill(d.power.r2, { v: num(p.resistance.r2, 2) }) : undefined],
             [d.power.used, p.usedMah !== null ? val(p.usedMah, 'mAh') : '—'],
             [d.power.hover, p.hoverAmps !== null ? val(p.hoverAmps, 'A', 1) : '—'],
-            [fill(d.power.left, { v: num(reserve, 1) }), p.minutesLeft !== null ? `≈ ${val(p.minutesLeft, 'min')}` : '—', p.minutesLeft !== null ? d.power.leftText : d.power.noForecast],
+            [d.power.leftCap, p.minutesLeft !== null ? `≈ ${val(p.minutesLeft, 'min')}` : '—', p.minutesLeft !== null ? d.power.leftText : d.power.noForecast],
           ]} />
           <TimePlot log={log} ids={['vbat']} title={d.power.voltage} unit="V" digits={2} {...(p.cells ? { limits: [{ y: reserve * p.cells, label: fill(d.power.left, { v: num(reserve, 1) }) }] } : {})} />
           {has('current') ? <TimePlot log={log} ids={['current']} title={d.power.current} unit="A" digits={1} colors={{ current: 2 }} note={d.power.iv} /> : null}

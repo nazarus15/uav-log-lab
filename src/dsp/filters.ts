@@ -40,7 +40,7 @@ export function atMoment(filters: FilterSpec[], rate: number, x: Pick<Moment, 'm
     const { by, order, minHz, fadeHz, ref } = f.track;
     const live = x.motors.filter((h) => h >= 0);
     let centers = by === 'motors' ? live : live.length ? [live.reduce((a, b) => a + b, 0) / live.length] : [];
-    if (by === 'throttle') centers = ref && Number.isFinite(x.throttle) ? [Math.max(minHz, ref.hz * Math.sqrt(Math.max(0, x.throttle) / ref.throttle))] : [];
+    if (by === 'throttle') centers = ref && Number.isFinite(x.throttle) ? [ref.hz * Math.sqrt(Math.max(0, x.throttle) / ref.throttle)] : [];
     if (!centers.length) return [{ ...f, track: undefined } as FilterSpec];
     return centers.flatMap((c): FilterSpec[] => {
       if (f.kind === 'notch') {

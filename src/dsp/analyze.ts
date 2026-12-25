@@ -383,7 +383,7 @@ export function boardFilters(m: FlightModel, motorHz: number | null, hover: numb
       const mode = p(`${pre}MODE`), freq = p(`${pre}FREQ`), bw = p(`${pre}BW`), ref = p(`${pre}REF`);
       if (freq <= 0 || bw <= 0) continue;
       const minHz = freq * (param(m, `${pre}FM_RAT`) ?? 1);
-      const by: Track['by'] | null = mode === 1 && ref > 0 ? 'throttle' : mode >= 2 && motorHz ? (p(`${pre}OPTS`) & 2 ? 'motors' : 'mean') : null;
+      const by: Track['by'] | null = mode === 1 && ref > 0 ? 'throttle' : mode >= 2 && ref > 0 && motorHz ? (p(`${pre}OPTS`) & 2 ? 'motors' : 'mean') : null;
       const base = by === 'throttle' ? Math.max(minHz, freq * Math.sqrt((hover ?? ref) / ref)) : by ? Math.max(motorHz!, minHz) : freq;
       const mask = p(`${pre}HMNCS`) || 1;
       for (let h = 1; h <= 8; h++) if (mask & (1 << (h - 1))) out.push({

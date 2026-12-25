@@ -19,9 +19,12 @@ export interface Evidence {
   channel?: string;
 }
 
+export type OkNote = 'brief' | 'cleanEnd' | 'calm' | 'conditions';
+
 export type Outcome =
   | { status: 'fired'; severity: Severity; confidence: Confidence; why: string; evidence: Evidence[]; vars?: Record<string, number | string> }
-  | { status: 'ok'; evidence?: Evidence[] }
+  /** `note` пояснює, чому число за межею все одно не проблема. */
+  | { status: 'ok'; evidence?: Evidence[]; note?: OkNote }
   | { status: 'nodata'; missing: string[] };
 
 export type Source = { kind: 'doc' | 'code'; label: string; url: string } | { kind: 'heuristic' };
@@ -51,6 +54,9 @@ export interface Finding {
 }
 
 export const ok = (...evidence: Evidence[]): Outcome => ({ status: 'ok', evidence });
+/** Чи перейшло число межу доказу. */
+export const beyond = (e: Evidence): boolean => typeof e.value === 'number' && !!e.threshold && (e.threshold.cmp === '>' ? e.value > e.threshold.value : e.value < e.threshold.value);
+export const okBut = (note: OkNote, ...evidence: Evidence[]): Outcome => (evidence.some(beyond) ? { status: 'ok', evidence, note } : ok(...evidence));
 export const nodata = (...missing: string[]): Outcome => ({ status: 'nodata', missing });
 
 const WIKI = 'https://ardupilot.org/copter/docs/';

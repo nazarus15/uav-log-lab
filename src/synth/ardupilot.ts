@@ -92,7 +92,7 @@ export function makeArduPilot(partial: Partial<ApScenario> = {}): SynthLog<ApSce
   const base: Record<string, [number, number]> = {
     SYSID_THISMAV: [1, 1], FRAME_CLASS: [1, 0], FRAME_TYPE: [1, 1], LOG_BITMASK: [180223, 176126], LOG_DISARMED: [0, 0],
     INS_GYRO_FILTER: [40, 20], INS_ACCEL_FILTER: [10, 20], INS_HNTCH_ENABLE: [s.notch ? 1 : 0, 0], INS_HNTCH_MODE: [s.notch ? 3 : 1, 1],
-    INS_HNTCH_FREQ: [80, 80], INS_HNTCH_BW: [40, 40], INS_HNTCH_ATT: [40, 40], INS_HNTCH_REF: [1, 0], INS_HNTCH_HMNCS: [3, 3], INS_HNTCH_OPTS: [2, 0],
+    INS_HNTCH_FREQ: [80, 80], INS_HNTCH_BW: [40, 40], INS_HNTCH_ATT: [40, 40], INS_HNTCH_REF: [s.notch ? 1 : 0, 0], INS_HNTCH_HMNCS: [3, 3], INS_HNTCH_OPTS: [2, 0],
     INS_LOG_BAT_MASK: [s.batch ? 1 : 0, 0], INS_LOG_BAT_OPT: [4, 0], INS_LOG_BAT_CNT: [1024, 1024],
     ATC_RAT_RLL_P: [0.12, 0.135], ATC_RAT_RLL_I: [0.12, 0.135], ATC_RAT_RLL_D: [0.004, 0.0036], ATC_RAT_RLL_FLTT: [20, 20], ATC_RAT_RLL_FLTD: [20, 20],
     ATC_RAT_PIT_P: [0.13, 0.135], ATC_RAT_PIT_I: [0.13, 0.135], ATC_RAT_PIT_D: [0.0045, 0.0036], ATC_ANG_RLL_P: [4.5, 4.5], ATC_ANG_PIT_P: [4.5, 4.5],

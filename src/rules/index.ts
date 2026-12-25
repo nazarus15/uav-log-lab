@@ -1,4 +1,4 @@
-import { nodata, type Ctx, type Finding, type Rule } from './types.ts';
+import { beyond, nodata, type Outcome, type Ctx, type Finding, type Rule } from './types.ts';
 import { rule as apVibration } from './ap-vibration.ts';
 import { rule as apClipping } from './ap-clipping.ts';
 import { rule as apVibeFailsafe } from './ap-vibe-failsafe.ts';
@@ -15,6 +15,7 @@ import { rule as apCrash } from './ap-crash.ts';
 import { rule as apCpuLoad } from './ap-cpu-load.ts';
 import { rule as apPowerCut } from './ap-power-cut.ts';
 import { rule as apNotchMissing } from './ap-notch-missing.ts';
+import { rule as apNotchTracking } from './ap-notch-tracking.ts';
 import { rule as logLoss } from './log-loss.ts';
 import { rule as bfGyroNoise } from './bf-gyro-noise.ts';
 import { rule as bfDtermNoise } from './bf-dterm-noise.ts';
@@ -58,6 +59,7 @@ export const RULES: Rule[] = [
   apCpuLoad,
   apPowerCut,
   apNotchMissing,
+  apNotchTracking,
   logLoss,
   bfGyroNoise,
   bfDtermNoise,
@@ -88,8 +90,11 @@ export const RULES: Rule[] = [
 const RANK = { critical: 0, warning: 1, notice: 2 } as const;
 const SURE = { high: 0, medium: 1, low: 2 } as const;
 
+/** Норма з числом за межею без пояснення виглядала б помилкою: тоді кажемо, що не виконалася друга умова правила. */
+const explained = (o: Outcome): Outcome => (o.status === 'ok' && !o.note && o.evidence?.some(beyond) ? { ...o, note: 'conditions' } : o);
+
 export function runRules(c: Ctx): Finding[] {
-  const list = RULES.filter((r) => r.stacks.includes(c.m.stack)).map((r): Finding => ({ rule: r.id, group: r.group, outcome: r.multirotor && c.m.vehicle !== 'copter' ? nodata('multirotor') : r.run(c) }));
+  const list = RULES.filter((r) => r.stacks.includes(c.m.stack)).map((r): Finding => ({ rule: r.id, group: r.group, outcome: r.multirotor && c.m.vehicle !== 'copter' ? nodata('multirotor') : explained(r.run(c)) }));
   const weight = (f: Finding): number => (f.outcome.status === 'fired' ? RANK[f.outcome.severity] * 3 + SURE[f.outcome.confidence] : f.outcome.status === 'nodata' ? 20 : 30);
   return list.sort((a, b) => weight(a) - weight(b));
 }

@@ -6,7 +6,7 @@ type Entry = { stack: 'betaflight'; s: Partial<BfScenario>; answer?: string } | 
 /** Сценарії демо, прикладів і вправ. `answer` — правило, яке має знайти учень. */
 export const CATALOG = {
   mark4Gps: { stack: 'betaflight', s: { seed: 11, seconds: 60, gps: { sats: 19, dropAt: null, dropAmps: 45 }, resonance: { hz: 148, amp: 7 } } },
-  apVibration: { stack: 'ardupilot', s: { seed: 12, seconds: 80, vibe: [17, 15, 42], clipPerSecond: 1.2, notch: false, motorNoise: 0.35, imbalance: { motor: 1, add: 0.14 }, params: { INS_HNTCH_REF: 1 } } },
+  apVibration: { stack: 'ardupilot', s: { seed: 12, seconds: 80, vibe: [17, 15, 42], clipPerSecond: 1.2, notch: false, motorNoise: 0.35, imbalance: { motor: 1, add: 0.14 } } },
   healthy: { stack: 'betaflight', s: { seed: 13 } },
   before: { stack: 'betaflight', s: { seed: 14, zeta: 0.42 } },
   after: { stack: 'betaflight', s: { seed: 14, zeta: 0.68, pid: { roll: [45, 80, 34], pitch: [47, 84, 38], yaw: [45, 80, 0] } } },

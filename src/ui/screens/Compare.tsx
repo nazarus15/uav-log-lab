@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { alignManoeuvres, changeCount, compare, type Verdict } from '../../compare/compare.ts';
+import { alignManoeuvres, changeCount, compare, type Verdict, type Metric } from '../../compare/compare.ts';
 import type { Analysis } from '../../dsp/analyze.ts';
 import { fill, useI18n } from '../../i18n/index.ts';
 import { diffParams, expandBetaflight } from '../../model/paramFile.ts';
@@ -78,6 +78,12 @@ export function Compare() {
     return diffParams(x!, y!);
   }, [a, b]);
 
+  // Наростання й перерегулювання змінилися в різні боки: compare() не вважає це погіршенням, тож кажемо про обмін прямо
+  const trade = ((): { rise: Metric; over: Metric } | null => {
+    const rise = cmp?.metrics.find((m) => m.id === 'rise'), over = cmp?.metrics.find((m) => m.id === 'overshoot');
+    return rise && over && rise.verdict !== 'same' && over.verdict !== 'same' && rise.verdict !== over.verdict ? { rise, over } : null;
+  })();
+
   if (!a || !b) {
     return (
       <Empty title={d.cmp.title} text={d.cmp.lead}>
@@ -114,6 +120,7 @@ export function Compare() {
           <header className={`verdict ${TONE[cmp.verdict]}`}><Sign tone={TONE[cmp.verdict]} /><div><h2>{d.cmp.verdict[cmp.verdict]}</h2>
             {cmp.reasons.length ? <ul>{cmp.reasons.map((r) => <li key={r}>{d.cmp.reasons[r]}</li>)}</ul> : null}
             {cmp.verdict !== 'incomparable' ? <p>{(['better', 'worse'] as const).flatMap((k) => { const m = cmp.metrics.filter((x) => x.verdict === k); return m.length ? [`${d.cmp[k]}: ${m.map((x) => d.cmp.metrics[x.id].toLowerCase()).join(', ')}`] : []; }).join('. ')}</p> : null}
+            {trade ? <p>{fill(trade.over.verdict === 'better' ? d.cmp.tradeoff : d.cmp.tradeoffBack, { a: num(trade.rise.a), b: num(trade.rise.b), c: num(trade.over.a), e: num(trade.over.b) })}</p> : null}
             <p>{changes === 0 ? d.cmp.zero : changes === 1 ? d.cmp.one : fill(d.cmp.many, { n: changes })}</p></div></header>
           {result.info ? <p>{result.info}</p> : null}
           <div className="split">

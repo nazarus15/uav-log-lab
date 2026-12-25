@@ -114,7 +114,15 @@ export const rules: Record<keyof typeof uk, RuleText> = {
     why: { rpm: 'The peak matches measured motor speed.', throttle: 'Motor speed is not recorded; the link is estimated from throttle.' },
     causes: ['INS_HNTCH_ENABLE was never turned on after the build', 'The filter was turned off for a test and forgotten'],
     checks: ['First remove mechanical causes: props, bearings, play', 'Check whether ESC speed telemetry is available', 'Enable the notch and compare two logs on the Compare page'],
-    change: { what: 'Set INS_HNTCH_ENABLE = 1 at the frequency the hover spectrum shows', risk: 'A wrong frequency adds delay without benefit', success: 'The post-filter peak is gone and motors are not hotter', rollback: 'INS_HNTCH_ENABLE = 0 and reboot' },
+    change: { what: 'Set INS_HNTCH_ENABLE = 1. If the log has ESC speed: MODE = 3, REF = 1. If not: MODE = 1, REF = hover throttle, FREQ = the hover spectrum peak', risk: 'A wrong frequency adds delay without benefit', success: 'The post-filter peak is gone and motors are not hotter', rollback: 'INS_HNTCH_ENABLE = 0 and reboot' },
+  },
+  'ap-notch-tracking': {
+    title: 'The notch is on but does not follow the motors',
+    means: 'The filter stays near one frequency while motor noise moves with speed. It adds delay yet lets noise through on acceleration.',
+    why: { zeroRef: 'INS_HNTCH_REF = 0: firmware code then keeps a fixed frequency in every mode.', highRef: 'The frequency is FREQ × √(throttle / REF). Throttle is almost always below REF, so the notch sits at its lower limit.', fixed: 'INS_HNTCH_MODE = 0: the frequency is fixed. This suits helicopters with a governor and rarely a multicopter.' },
+    causes: ['REF = 1, which suits ESC telemetry, was left in throttle mode', 'REF was not set after enabling the filter', 'The mode was not changed after moving to other telemetry'],
+    checks: ['Look at hover throttle: MOT_THST_HOVER', 'Check whether the log has ESC speed: it is more reliable than throttle', 'Compare spectra before and after filters on acceleration, not only in hover'],
+    change: { what: 'By throttle: INS_HNTCH_REF = hover throttle and FREQ = the hover peak frequency. If ESCs report speed: MODE = 3 and REF = 1', risk: 'A wrong reference moves the notch away from the noise', success: 'On the spectrum-by-throttle map the motor band after the filter disappears at every throttle level', rollback: 'Restore the previous MODE, REF and FREQ' },
   },
   'log-loss': {
     title: 'Some records are missing',

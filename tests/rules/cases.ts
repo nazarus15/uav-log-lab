@@ -40,6 +40,7 @@ export const CASES: Record<string, Case> = {
   'ap-cpu-load': { bad: () => ap({ cpuLoad: 93 }), good: ap, missing: () => without(ap(), 'cpu') },
   'ap-power-cut': { bad: () => ap({ brownout: true }), good: ap, missing: () => without(ap(), 'alt') },
   'ap-notch-missing': { bad: () => ap({ notch: false, motorNoise: 0.3 }), good: ap, missing: () => noParams(ap()) },
+  'ap-notch-tracking': { bad: () => ap({ params: { INS_HNTCH_MODE: 1, INS_HNTCH_REF: 1 } }), good: () => ap({ params: { INS_HNTCH_MODE: 1, INS_HNTCH_REF: 0.3 } }), missing: () => noParams(ap()) },
   'log-loss': { bad: () => ap({ logDrops: 900 }), good: ap, missing: () => ((m) => ({ ...m, integrity: { ...m.integrity, lossFraction: null } }))(ap()) },
   'bf-gyro-noise': { bad: () => bf({ motorNoise: 25, rpmFilter: false }), good: bf, missing: () => without(bf(), 'gyro') },
   'bf-dterm-noise': { bad: () => bf({ motorNoise: 30, rpmFilter: false, pid: { roll: [45, 80, 60], pitch: [47, 84, 64], yaw: [45, 80, 0] } }), good: bf, missing: () => without(bf(), 'pidD') },

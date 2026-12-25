@@ -2,7 +2,7 @@ import { param } from '../model/types.ts';
 import { nodata, ok, wiki, type Rule } from './types.ts';
 
 export const rule: Rule = {
-  id: 'ap-notch-missing', stacks: ['ardupilot'], group: 'vibration', params: ['INS_HNTCH_ENABLE', 'INS_HNTCH_MODE', 'INS_HNTCH_FREQ', 'INS_HNTCH_BW', 'INS_HNTCH_HMNCS'],
+  id: 'ap-notch-missing', stacks: ['ardupilot'], group: 'vibration', params: ['INS_HNTCH_ENABLE', 'INS_HNTCH_MODE', 'INS_HNTCH_REF', 'INS_HNTCH_FREQ', 'INS_HNTCH_BW', 'INS_HNTCH_HMNCS'],
   sources: [wiki('common-imu-notch-filtering', 'Managing Gyro Noise with the Dynamic Harmonic Notch')],
   run: ({ m, a }) => {
     const enabled = param(m, 'INS_HNTCH_ENABLE');

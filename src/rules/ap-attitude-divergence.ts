@@ -1,5 +1,5 @@
 import { ch, longest, resample, spans, within } from '../model/series.ts';
-import { nodata, ok, wiki, type Rule } from './types.ts';
+import { nodata, okBut, wiki, type Rule } from './types.ts';
 
 /** Раптова розбіжність бажаного й фактичного кута — типова ознака механічної відмови. */
 export const rule: Rule = {
@@ -26,6 +26,6 @@ export const rule: Rule = {
       if (top > max) max = top;
     }
     const e = { label: 'angleError', value: max, unit: '°', digits: 0, threshold: { cmp: '>' as const, value: 20 }, view: 'timeline' as const, channel: `att.${axis}` };
-    return at ? { status: 'fired', severity: 'critical', confidence: max > 45 ? 'high' : 'medium', why: max > 45 ? 'far' : 'near', evidence: [{ ...e, ...at }], vars: { axis } } : ok(e);
+    return at ? { status: 'fired', severity: 'critical', confidence: max > 45 ? 'high' : 'medium', why: max > 45 ? 'far' : 'near', evidence: [{ ...e, ...at }], vars: { axis } } : okBut('brief', e);
   },
 };
