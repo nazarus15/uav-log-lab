@@ -37,7 +37,7 @@ export function makeI18n(lang: Lang, d: Dict): I18n {
   const val = (v: number, u: string, digits = 0): string => (u ? `${num(v, digits)}${u === '%' || u === '°' ? '' : ' '}${unit(u)}` : num(v, digits));
   const time = (s: number): string => {
     const sign = s < 0 ? '−' : '';
-    const x = Math.abs(s);
+    const x = Math.round(Math.abs(s) * 10) / 10;
     const m = Math.floor(x / 60);
     const r = x - m * 60;
     return `${sign}${m}:${r < 9.95 ? '0' : ''}${num(r, 1)}`;

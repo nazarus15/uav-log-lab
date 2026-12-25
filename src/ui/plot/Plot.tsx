@@ -177,7 +177,9 @@ export function Plot(p: Props) {
       }
     }
     g.setLineDash([]);
-    for (const m of marks ?? []) {
+    // Підписи сусідніх позначок опускаємо рядком нижче, щоб не накладались
+    const rows: number[] = [];
+    for (const m of [...(marks ?? [])].sort((p1, p2) => p1.x - p2.x)) {
       if (m.x < xa || m.x > xb) continue;
       const px = Math.round(X(m.x)) + 0.5;
       g.strokeStyle = tone(m.tone);
@@ -189,9 +191,16 @@ export function Plot(p: Props) {
       if (m.label) {
         g.fillStyle = css(c, '--ink-2');
         g.textBaseline = 'top';
-        const right = px > PAD.l + w - g.measureText(m.label).width - 10;
-        g.textAlign = right ? 'right' : 'left';
-        g.fillText(m.label, px + (right ? -5 : 5), PAD.t + 1);
+        const wide = g.measureText(m.label).width + 10;
+        const right = px > PAD.l + w - wide;
+        const left = right ? px - wide : px;
+        let row = rows.findIndex((end) => end < left);
+        if (row < 0) row = rows.length;
+        if (row < 5) {
+          rows[row] = left + wide;
+          g.textAlign = right ? 'right' : 'left';
+          g.fillText(m.label, px + (right ? -5 : 5), PAD.t + 1 + row * 13);
+        }
       }
     }
     g.restore();

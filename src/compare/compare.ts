@@ -94,9 +94,9 @@ export function compare(x: Side, y: Side): Comparison {
   return { verdict: better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same', reasons, metrics };
 }
 
-/** Чи можна привʼязати різницю до однієї зміни. PID однієї осі рахуємо як одну. */
+/** Чи можна привʼязати різницю до однієї зміни. Той самий член PID на кількох осях — одна зміна, а P і D однієї осі — дві. */
 export function changeCount(diff: ParamDiff[]): number {
-  return new Set(diff.map((d) => d.name.replace(/^(p|i|d|f)_(roll|pitch|yaw)$/, '$2PID'))).size;
+  return new Set(diff.map((d) => d.name.replace(/^d_max_(roll|pitch|yaw)$/, 'd_$1').replace(/^(p|i|d|f)_(roll|pitch|yaw)$/, '$1').replace(/^(ATC_RAT|ATC_ANG)_(RLL|PIT|YAW)_/, '$1_'))).size;
 }
 
 /**

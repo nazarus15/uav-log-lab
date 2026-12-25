@@ -17,8 +17,8 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate') {
     // Сторінку беремо з мережі, щоб оновлення приходили одразу; без мережі — збережену
-    e.respondWith(fetch(e.request).catch(() => caches.match('./', { ignoreSearch: true })));
+    e.respondWith(fetch(e.request).catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true })));
     return;
   }
-  e.respondWith(caches.match(e.request).then((r) => r ?? fetch(e.request)));
+  e.respondWith(caches.match(e.request, { ignoreVary: true }).then((r) => r ?? fetch(e.request)));
 });

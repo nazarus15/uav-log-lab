@@ -50,10 +50,15 @@ export function ticks(a: number, b: number, want: number): number[] {
   if (!(span > 0) || !Number.isFinite(span)) return [];
   const raw = span / Math.max(1, want);
   const p = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((k) => k * p).find((s) => s >= raw) ?? raw;
-  const out: number[] = [];
-  for (let k = Math.ceil(a / step - 1e-9); k * step <= b + step * 1e-6; k++) out.push(k * step);
-  return out;
+  const at = (step: number): number[] => {
+    const out: number[] = [];
+    for (let k = Math.ceil(a / step - 1e-9); k * step <= b + step * 1e-6; k++) out.push(k * step);
+    return out;
+  };
+  // За однією поділкою масштаб не прочитати: беремо дрібніший крок, доки їх не стане хоча б дві
+  const steps = [10, 5, 2, 1, 0.5, 0.2, 0.1].map((k) => k * p);
+  const from = steps.findLastIndex((s) => s >= raw * (1 - 1e-9));
+  return steps.slice(Math.max(0, from)).map(at).find((t) => t.length >= Math.min(3, want)) ?? at(steps[steps.length - 1]!);
 }
 
 /** Поділки часу: 1, 2, 5, 10, 15, 30 с, хвилини. */

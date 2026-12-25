@@ -113,6 +113,9 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
     for (let i = 1; i < len; i++) if (all.y[i]! >= lvl && all.y[i - 1]! < lvl) return ((i - 1 + (lvl - all.y[i - 1]!) / (all.y[i]! - all.y[i - 1]!)) * 1000) / rate;
     return NaN;
   };
+  const delay = cross(0.5 * settled), rise = cross(0.9 * settled) - cross(0.1 * settled);
+  // Крива, що не доходить до рівня або не перетинає 10 і 90 %, — не відгук на команду
+  if (!(settled > 0.3) || !(rise > 0) || !(delay >= 0)) return { ok: false, reason: 'incoherent', windows, maxInput };
   let top = 0;
   for (let i = 0; i < len; i++) top = Math.max(top, all.y[i]!);
   const points = Math.min(500, len);
@@ -125,7 +128,7 @@ export function stepResponse(input: Float32Array, output: Float32Array, rate: nu
     step: {
       t: Float32Array.from({ length: points }, (_, i) => (pick(i) * 1000) / rate),
       y: Float32Array.from({ length: points }, (_, i) => all.y[pick(i)]!),
-      spread, overshoot: Math.max(0, top / settled - 1), delayMs: cross(0.5 * settled), riseMs: cross(0.9 * settled) - cross(0.1 * settled),
+      spread, overshoot: Math.max(0, top / settled - 1), delayMs: delay, riseMs: rise,
       settled, windows, coherence: all.coh, quality,
     },
   };
